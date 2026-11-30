@@ -22,68 +22,72 @@
     <Grid>
         <Border Background="#A0000000" PointerPressed="BackdropPressed"/>
         <Border Classes="overlay" Width="460" MaxHeight="650" Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding EditVisible}">
-            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Spacing="16">
-                    <Grid ColumnDefinitions="*,Auto,Auto">
-                        <TextBlock Text="Edit sound" Classes="title"/>
-                        <Button Grid.Column="1" Classes="ghost icon" Command="{Binding Preview}" ToolTip.Tip="Preview" AutomationProperties.Name="Preview sound">
-                            <Path Data="{StaticResource PlayIcon}" Fill="{StaticResource Text}" Stretch="Uniform"/>
-                        </Button>
-                        <Button Grid.Column="2" Classes="ghost icon" Command="{Binding CloseOverlay}" ToolTip.Tip="Close" AutomationProperties.Name="Close edit">
-                            <Path Data="{StaticResource CloseIcon}" Stroke="{StaticResource TextMuted}" StrokeThickness="2" Stretch="Uniform"/>
-                        </Button>
-                    </Grid>
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="Name" Classes="muted"/>
-                        <TextBox Text="{Binding EditClip.Name}" AutomationProperties.Name="Sound name"/>
-                    </StackPanel>
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="Pad color" Classes="muted"/>
-                        <ItemsControl ItemsSource="{Binding Swatches}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <StackPanel Orientation="Horizontal" Spacing="9"/>
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="vm:ColorSwatchViewModel">
-                                    <Button Width="28" Height="28" CornerRadius="999" Padding="0" Background="{Binding Color}" BorderBrush="White" BorderThickness="{Binding Ring}" Command="{Binding Select}" ToolTip.Tip="{Binding Color}" AutomationProperties.Name="{Binding Color, StringFormat='Pad color {0}'}"/>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                    <StackPanel Spacing="6">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Text="Volume" Classes="muted"/>
-                            <TextBlock Grid.Column="1" Text="{Binding EditClip.Volume, StringFormat='{}{0} %'}"/>
+            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="16">
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                    <TextBlock Text="Edit sound" Classes="title"/>
+                    <Button Grid.Column="1" Classes="ghost icon" Command="{Binding Preview}" ToolTip.Tip="Preview" AutomationProperties.Name="Preview sound">
+                        <Path Data="{StaticResource PlayIcon}" Fill="{StaticResource Text}" Stretch="Uniform"/>
+                    </Button>
+                    <Button Grid.Column="2" Classes="ghost icon" Command="{Binding CloseOverlay}" ToolTip.Tip="Close" AutomationProperties.Name="Close edit">
+                        <Path Data="{StaticResource CloseIcon}" Stroke="{StaticResource TextMuted}" StrokeThickness="2" Stretch="Uniform"/>
+                    </Button>
+                </Grid>
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="16" Margin="0,0,16,0">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Name" Classes="muted"/>
+                            <TextBox Text="{Binding EditClip.Name}" AutomationProperties.Name="Sound name"/>
+                        </StackPanel>
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Pad color" Classes="muted"/>
+                            <ItemsControl ItemsSource="{Binding Swatches}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" Spacing="9"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ColorSwatchViewModel">
+                                        <Button Width="28" Height="28" CornerRadius="999" Padding="0" Background="{Binding Color}" BorderBrush="White" BorderThickness="{Binding Ring}" Command="{Binding Select}" ToolTip.Tip="{Binding Color}" AutomationProperties.Name="{Binding Color, StringFormat='Pad color {0}'}"/>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                        <StackPanel Spacing="6">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="Volume" Classes="muted"/>
+                                <TextBlock Grid.Column="1" Text="{Binding EditClip.Volume, StringFormat='{}{0} %'}"/>
+                            </Grid>
+                            <Slider Minimum="0" Maximum="200" Value="{Binding EditClip.Volume}" AutomationProperties.Name="Sound volume"/>
+                        </StackPanel>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <TextBlock Text="Loop sound" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                            <ToggleSwitch IsChecked="{Binding EditClip.LoopClip}" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" OnContent="" OffContent="" MinWidth="0" AutomationProperties.Name="Loop sound"/>
                         </Grid>
-                        <Slider Minimum="0" Maximum="200" Value="{Binding EditClip.Volume}" AutomationProperties.Name="Sound volume"/>
-                    </StackPanel>
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                        <TextBlock Text="Loop sound" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                        <ToggleSwitch IsChecked="{Binding EditClip.LoopClip}" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" OnContent="" OffContent="" MinWidth="0" AutomationProperties.Name="Loop sound"/>
-                    </Grid>
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="Hotkey" Classes="muted"/>
-                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                            <Border Background="{StaticResource Surface3}" CornerRadius="999" Padding="10,7">
-                                <TextBlock Text="{Binding EditHotkey}" FontSize="11" VerticalAlignment="Center"/>
-                            </Border>
-                            <Button Grid.Column="1" Classes="ghost" Content="Record" Command="{Binding RecordClipHotkey}"/>
-                            <Button Grid.Column="2" Classes="ghost" Content="Clear" Command="{Binding ClearClipHotkey}"/>
-                        </Grid>
-                        <StackPanel IsVisible="{Binding HotkeysUnavailable}" Spacing="6">
-                            <TextBlock Text="Global hotkeys need Accessibility permission" Foreground="{StaticResource Warning}" FontSize="11" TextWrapping="Wrap"/>
-                            <Button Classes="ghost" Content="Enable hotkeys" Command="{Binding EnableHotkeys}"/>
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Hotkey" Classes="muted"/>
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                <Border Background="{StaticResource Surface3}" CornerRadius="999" Padding="10,7">
+                                    <TextBlock Text="{Binding EditHotkey}" FontSize="11" VerticalAlignment="Center"/>
+                                </Border>
+                                <Button Grid.Column="1" Classes="ghost" Content="Record" Command="{Binding RecordClipHotkey}"/>
+                                <Button Grid.Column="2" Classes="ghost" Content="Clear" Command="{Binding ClearClipHotkey}"/>
+                            </Grid>
+                            <StackPanel IsVisible="{Binding HotkeysUnavailable}" Spacing="6">
+                                <TextBlock Text="Global hotkeys need Accessibility permission" Foreground="{StaticResource Warning}" FontSize="11" TextWrapping="Wrap"/>
+                                <Button Classes="ghost" Content="Enable hotkeys" Command="{Binding EnableHotkeys}"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Audio file" Classes="muted"/>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <TextBlock Text="{Binding EditAudioPath}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Classes="faint" ToolTip.Tip="{Binding EditClip.AudioFilePath}"/>
+                                <Button Grid.Column="1" Classes="ghost" Content="Replace…" Command="{Binding ReplaceAudio}"/>
+                            </Grid>
                         </StackPanel>
                     </StackPanel>
-                    <StackPanel Spacing="8">
-                        <TextBlock Text="Audio file" Classes="muted"/>
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                            <TextBlock Text="{Binding EditAudioPath}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Classes="faint" ToolTip.Tip="{Binding EditClip.AudioFilePath}"/>
-                            <Button Grid.Column="1" Classes="ghost" Content="Replace…" Command="{Binding ReplaceAudio}"/>
-                        </Grid>
-                    </StackPanel>
+                </ScrollViewer>
+                <StackPanel Spacing="16" Grid.Row="2">
                     <Border Background="{StaticResource Hairline}" Height="1"/>
                     <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
                         <Button Classes="danger" Content="{Binding DeleteLabel}" Command="{Binding DeleteEdit}"/>
@@ -91,139 +95,143 @@
                         <Button Grid.Column="3" Classes="primary" Content="Save" Command="{Binding SaveEdit}"/>
                     </Grid>
                 </StackPanel>
-            </ScrollViewer>
+            </Grid>
         </Border>
         <Border Classes="overlay" Width="480" MaxHeight="650" Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding SettingsVisible}">
-            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Spacing="20">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="Settings" Classes="title"/>
-                        <Button Grid.Column="1" Classes="ghost icon" Command="{Binding CloseOverlay}" ToolTip.Tip="Close" AutomationProperties.Name="Close settings">
-                            <Path Data="{StaticResource CloseIcon}" Stroke="{StaticResource TextMuted}" StrokeThickness="2" Stretch="Uniform"/>
-                        </Button>
-                    </Grid>
-                    <StackPanel Spacing="10">
-                        <TextBlock Text="PLAYBACK" Classes="cardTitle"/>
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                            <TextBlock Text="Clicking a playing sound stops it" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                            <ToggleSwitch IsChecked="{Binding Config.StopAudioOnRepeatTrigger}" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" OnContent="" OffContent="" MinWidth="0" AutomationProperties.Name="Clicking a playing sound stops it"/>
-                        </Grid>
+            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="20">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="Settings" Classes="title"/>
+                    <Button Grid.Column="1" Classes="ghost icon" Command="{Binding CloseOverlay}" ToolTip.Tip="Close" AutomationProperties.Name="Close settings">
+                        <Path Data="{StaticResource CloseIcon}" Stroke="{StaticResource TextMuted}" StrokeThickness="2" Stretch="Uniform"/>
+                    </Button>
+                </Grid>
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="20" Margin="0,0,16,0">
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="PLAYBACK" Classes="cardTitle"/>
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <TextBlock Text="Clicking a playing sound stops it" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                <ToggleSwitch IsChecked="{Binding Config.StopAudioOnRepeatTrigger}" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" OnContent="" OffContent="" MinWidth="0" AutomationProperties.Name="Clicking a playing sound stops it"/>
+                            </Grid>
+                        </StackPanel>
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="HOTKEYS" Classes="cardTitle"/>
+                            <TextBlock Text="{Binding HotkeyStatus}" Foreground="{StaticResource TextMuted}"/>
+                            <Button Classes="ghost" Content="Enable hotkeys" IsVisible="{Binding HotkeysUnavailable}" Command="{Binding EnableHotkeys}"/>
+                            <TextBlock Text="Stop-all hotkey" Classes="muted"/>
+                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                <Border Background="{StaticResource Surface3}" CornerRadius="999" Padding="10,7">
+                                    <TextBlock Text="{Binding StopHotkeyChip}" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                </Border>
+                                <Button Classes="ghost" Content="Record" Command="{Binding RecordStopHotkey}" Grid.Column="1"/>
+                                <Button Classes="ghost" Content="Clear" Command="{Binding ClearStopHotkey}" Grid.Column="2"/>
+                            </Grid>
+                        </StackPanel>
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="APPEARANCE" Classes="cardTitle"/>
+                            <Grid ColumnDefinitions="*,100">
+                                <TextBlock Text="Pad size" VerticalAlignment="Center" Classes="muted"/>
+                                <views:PadSizeSelector Grid.Column="1"/>
+                            </Grid>
+                        </StackPanel>
+                        <StackPanel Spacing="10">
+                            <TextBlock Text="ABOUT" Classes="cardTitle"/>
+                            <TextBlock Text="{Binding About}" Classes="faint" TextWrapping="Wrap"/>
+                        </StackPanel>
                     </StackPanel>
-                    <StackPanel Spacing="10">
-                        <TextBlock Text="HOTKEYS" Classes="cardTitle"/>
-                        <TextBlock Text="{Binding HotkeyStatus}" Foreground="{StaticResource TextMuted}"/>
-                        <Button Classes="ghost" Content="Enable hotkeys" IsVisible="{Binding HotkeysUnavailable}" Command="{Binding EnableHotkeys}"/>
-                        <TextBlock Text="Stop-all hotkey" Classes="muted"/>
-                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                            <Border Background="{StaticResource Surface3}" CornerRadius="999" Padding="10,7">
-                                <TextBlock Text="{Binding StopHotkeyChip}" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                            </Border>
-                            <Button Classes="ghost" Content="Record" Command="{Binding RecordStopHotkey}" Grid.Column="1"/>
-                            <Button Classes="ghost" Content="Clear" Command="{Binding ClearStopHotkey}" Grid.Column="2"/>
-                        </Grid>
-                    </StackPanel>
-                    <StackPanel Spacing="10">
-                        <TextBlock Text="APPEARANCE" Classes="cardTitle"/>
-                        <Grid ColumnDefinitions="*,100">
-                            <TextBlock Text="Pad size" VerticalAlignment="Center" Classes="muted"/>
-                            <views:PadSizeSelector Grid.Column="1"/>
-                        </Grid>
-                    </StackPanel>
-                    <StackPanel Spacing="10">
-                        <TextBlock Text="ABOUT" Classes="cardTitle"/>
-                        <TextBlock Text="{Binding About}" Classes="faint" TextWrapping="Wrap"/>
-                    </StackPanel>
-                    <Button Classes="primary" Content="Done" Command="{Binding CloseOverlay}" HorizontalAlignment="Right"/>
-                </StackPanel>
-            </ScrollViewer>
+                </ScrollViewer>
+                <Button Classes="primary" Content="Done" Command="{Binding CloseOverlay}" HorizontalAlignment="Right" Grid.Row="2"/>
+            </Grid>
         </Border>
         <Border Classes="overlay" Width="560" MaxHeight="680" Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding SetupVisible}">
-            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Spacing="20">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="Set up Discord" Classes="title"/>
-                            <TextBlock Text="Your voice and your sounds. One input." Classes="muted"/>
-                        </StackPanel>
-                        <Button Grid.Column="1" Classes="ghost icon" Command="{Binding CloseOverlay}" ToolTip.Tip="Close" AutomationProperties.Name="Close setup">
-                            <Path Data="{StaticResource CloseIcon}" Stroke="{StaticResource TextMuted}" StrokeThickness="2" Stretch="Uniform"/>
-                        </Button>
-                    </Grid>
-                    <Grid ColumnDefinitions="28,*" ColumnSpacing="12">
-                        <Border Background="#223DDC97" CornerRadius="999" Width="28" Height="28" VerticalAlignment="Top">
-                            <TextBlock Text="{Binding Step1}" Foreground="{StaticResource Success}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                        </Border>
-                        <StackPanel Grid.Column="1" Spacing="8">
-                            <TextBlock Text="Install BlackHole" FontWeight="SemiBold"/>
-                            <TextBlock Text="A free virtual audio cable that connects Amplitude to Discord." Classes="muted" TextWrapping="Wrap"/>
-                            <StackPanel IsVisible="{Binding MissingBlackHole}" Spacing="8">
-                                <TextBlock Text="Run this in Terminal, then click Re-check:" FontSize="11" Classes="muted"/>
-                                <TextBox Text="brew install --cask blackhole-2ch" IsReadOnly="True" FontFamily="monospace" FontSize="12" AutomationProperties.Name="BlackHole install command"/>
+            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="20">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Set up Discord" Classes="title"/>
+                        <TextBlock Text="Your voice and your sounds. One input." Classes="muted"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" Classes="ghost icon" Command="{Binding CloseOverlay}" ToolTip.Tip="Close" AutomationProperties.Name="Close setup">
+                        <Path Data="{StaticResource CloseIcon}" Stroke="{StaticResource TextMuted}" StrokeThickness="2" Stretch="Uniform"/>
+                    </Button>
+                </Grid>
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="20" Margin="0,0,16,0">
+                        <Grid ColumnDefinitions="28,*" ColumnSpacing="12">
+                            <Border Background="#223DDC97" CornerRadius="999" Width="28" Height="28" VerticalAlignment="Top">
+                                <TextBlock Text="{Binding Step1}" Foreground="{StaticResource Success}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" Spacing="8">
+                                <TextBlock Text="Install BlackHole" FontWeight="SemiBold"/>
+                                <TextBlock Text="A free virtual audio cable that connects Amplitude to Discord." Classes="muted" TextWrapping="Wrap"/>
+                                <StackPanel IsVisible="{Binding MissingBlackHole}" Spacing="8">
+                                    <TextBlock Text="Run this in Terminal, then click Re-check:" FontSize="11" Classes="muted"/>
+                                    <TextBox Text="brew install --cask blackhole-2ch" IsReadOnly="True" FontFamily="monospace" FontSize="12" AutomationProperties.Name="BlackHole install command"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button Classes="ghost" Content="Copy" Command="{Binding CopyInstallCommand}" IsVisible="{Binding MissingBlackHole}"/>
+                                    <Button Classes="ghost" Content="Download page" Command="{Binding OpenBlackHolePage}" IsVisible="{Binding MissingBlackHole}"/>
+                                    <Button Classes="ghost" Content="Re-check devices" Command="{Binding RefreshDevices}"/>
+                                </StackPanel>
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button Classes="ghost" Content="Copy" Command="{Binding CopyInstallCommand}" IsVisible="{Binding MissingBlackHole}"/>
-                                <Button Classes="ghost" Content="Download page" Command="{Binding OpenBlackHolePage}" IsVisible="{Binding MissingBlackHole}"/>
-                                <Button Classes="ghost" Content="Re-check devices" Command="{Binding RefreshDevices}"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="28,*" ColumnSpacing="12">
+                            <Border Background="#223DDC97" CornerRadius="999" Width="28" Height="28" VerticalAlignment="Top">
+                                <TextBlock Text="{Binding Step2}" Foreground="{StaticResource Success}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" Spacing="8">
+                                <TextBlock Text="Send Amplitude to BlackHole" FontWeight="SemiBold"/>
+                                <ComboBox ItemsSource="{Binding SoundEngine.OutputDeviceListWithoutGlobal}" SelectedItem="{Binding DiscordOutputDevice}" PlaceholderText="Choose output…" AutomationProperties.Name="Setup Discord output"/>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button Classes="ghost" Content="Use BlackHole 2ch" Command="{Binding UseBlackHole}"/>
+                                </StackPanel>
                             </StackPanel>
-                        </StackPanel>
-                    </Grid>
-                    <Grid ColumnDefinitions="28,*" ColumnSpacing="12">
-                        <Border Background="#223DDC97" CornerRadius="999" Width="28" Height="28" VerticalAlignment="Top">
-                            <TextBlock Text="{Binding Step2}" Foreground="{StaticResource Success}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                        </Border>
-                        <StackPanel Grid.Column="1" Spacing="8">
-                            <TextBlock Text="Send Amplitude to BlackHole" FontWeight="SemiBold"/>
-                            <ComboBox ItemsSource="{Binding SoundEngine.OutputDeviceListWithoutGlobal}" SelectedItem="{Binding DiscordOutputDevice}" PlaceholderText="Choose output…" AutomationProperties.Name="Setup Discord output"/>
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button Classes="ghost" Content="Use BlackHole 2ch" Command="{Binding UseBlackHole}"/>
+                        </Grid>
+                        <Grid ColumnDefinitions="28,*" ColumnSpacing="12">
+                            <Border Background="#223DDC97" CornerRadius="999" Width="28" Height="28" VerticalAlignment="Top">
+                                <TextBlock Text="{Binding Step3}" Foreground="{StaticResource Success}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" Spacing="8">
+                                <TextBlock Text="Mix in your microphone" FontWeight="SemiBold"/>
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <TextBlock Text="Mix into Discord" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    <ToggleSwitch IsChecked="{Binding Config.MicEnabled}" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" OnContent="" OffContent="" MinWidth="0" AutomationProperties.Name="Mix into Discord"/>
+                                </Grid>
+                                <ComboBox ItemsSource="{Binding SoundEngine.InputDeviceList}" SelectedItem="{Binding MicInputDevice}" PlaceholderText="Default input" AutomationProperties.Name="Setup microphone input"/>
+                                <TextBlock Text="macOS will ask for microphone permission the first time." Classes="faint" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding SoundEngine.MicError}" Foreground="{StaticResource Danger}" FontSize="11" TextWrapping="Wrap" IsVisible="{Binding HasMicError}"/>
                             </StackPanel>
-                        </StackPanel>
-                    </Grid>
-                    <Grid ColumnDefinitions="28,*" ColumnSpacing="12">
-                        <Border Background="#223DDC97" CornerRadius="999" Width="28" Height="28" VerticalAlignment="Top">
-                            <TextBlock Text="{Binding Step3}" Foreground="{StaticResource Success}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                        </Border>
-                        <StackPanel Grid.Column="1" Spacing="8">
-                            <TextBlock Text="Mix in your microphone" FontWeight="SemiBold"/>
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-                                <TextBlock Text="Mix into Discord" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                                <ToggleSwitch IsChecked="{Binding Config.MicEnabled}" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" OnContent="" OffContent="" MinWidth="0" AutomationProperties.Name="Mix into Discord"/>
-                            </Grid>
-                            <ComboBox ItemsSource="{Binding SoundEngine.InputDeviceList}" SelectedItem="{Binding MicInputDevice}" PlaceholderText="Default input" AutomationProperties.Name="Setup microphone input"/>
-                            <TextBlock Text="macOS will ask for microphone permission the first time." Classes="faint" TextWrapping="Wrap"/>
-                            <TextBlock Text="{Binding SoundEngine.MicError}" Foreground="{StaticResource Danger}" FontSize="11" TextWrapping="Wrap" IsVisible="{Binding HasMicError}"/>
-                        </StackPanel>
-                    </Grid>
-                    <Grid ColumnDefinitions="28,*" ColumnSpacing="12">
-                        <Border Background="#223DDC97" CornerRadius="999" Width="28" Height="28" VerticalAlignment="Top">
-                            <TextBlock Text="{Binding Step4}" Foreground="{StaticResource Success}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                        </Border>
-                        <StackPanel Grid.Column="1" Spacing="8">
-                            <TextBlock Text="In Discord → User Settings → Voice &amp; Video" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                            <StackPanel Spacing="8">
-                                <Grid ColumnDefinitions="12,*" ColumnSpacing="4">
-                                    <TextBlock Text="•" Classes="muted"/>
-                                    <TextBlock Grid.Column="1" Text="Input Device → BlackHole 2ch" TextWrapping="Wrap" Classes="muted"/>
-                                </Grid>
-                                <Grid ColumnDefinitions="12,*" ColumnSpacing="4">
-                                    <TextBlock Text="•" Classes="muted"/>
-                                    <TextBlock Grid.Column="1" Text="Output Device → your headphones" TextWrapping="Wrap" Classes="muted"/>
-                                </Grid>
-                                <Grid ColumnDefinitions="12,*" ColumnSpacing="4">
-                                    <TextBlock Text="•" Classes="muted"/>
-                                    <TextBlock Grid.Column="1" Text="Turn off Noise Suppression (Krisp) and Echo Cancellation — they filter out music" TextWrapping="Wrap" Classes="muted"/>
-                                </Grid>
-                                <Grid ColumnDefinitions="12,*" ColumnSpacing="4">
-                                    <TextBlock Text="•" Classes="muted"/>
-                                    <TextBlock Grid.Column="1" Text="Set input sensitivity manually, or use Push to Talk" TextWrapping="Wrap" Classes="muted"/>
-                                </Grid>
+                        </Grid>
+                        <Grid ColumnDefinitions="28,*" ColumnSpacing="12">
+                            <Border Background="#223DDC97" CornerRadius="999" Width="28" Height="28" VerticalAlignment="Top">
+                                <TextBlock Text="{Binding Step4}" Foreground="{StaticResource Success}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            </Border>
+                            <StackPanel Grid.Column="1" Spacing="8">
+                                <TextBlock Text="In Discord → User Settings → Voice &amp; Video" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                <StackPanel Spacing="8">
+                                    <Grid ColumnDefinitions="12,*" ColumnSpacing="4">
+                                        <TextBlock Text="•" Classes="muted"/>
+                                        <TextBlock Grid.Column="1" Text="Input Device → BlackHole 2ch" TextWrapping="Wrap" Classes="muted"/>
+                                    </Grid>
+                                    <Grid ColumnDefinitions="12,*" ColumnSpacing="4">
+                                        <TextBlock Text="•" Classes="muted"/>
+                                        <TextBlock Grid.Column="1" Text="Output Device → your headphones" TextWrapping="Wrap" Classes="muted"/>
+                                    </Grid>
+                                    <Grid ColumnDefinitions="12,*" ColumnSpacing="4">
+                                        <TextBlock Text="•" Classes="muted"/>
+                                        <TextBlock Grid.Column="1" Text="Turn off Noise Suppression (Krisp) and Echo Cancellation — they filter out music" TextWrapping="Wrap" Classes="muted"/>
+                                    </Grid>
+                                    <Grid ColumnDefinitions="12,*" ColumnSpacing="4">
+                                        <TextBlock Text="•" Classes="muted"/>
+                                        <TextBlock Grid.Column="1" Text="Set input sensitivity manually, or use Push to Talk" TextWrapping="Wrap" Classes="muted"/>
+                                    </Grid>
+                                </StackPanel>
+                                <CheckBox Content="I've done this" IsChecked="{Binding Config.DiscordSetupAcknowledged}"/>
                             </StackPanel>
-                            <CheckBox Content="I've done this" IsChecked="{Binding Config.DiscordSetupAcknowledged}"/>
-                        </StackPanel>
-                    </Grid>
-                    <Button Classes="primary" Content="Done" Command="{Binding CloseOverlay}" HorizontalAlignment="Right"/>
-                </StackPanel>
-            </ScrollViewer>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+                <Button Classes="primary" Content="Done" Command="{Binding CloseOverlay}" HorizontalAlignment="Right" Grid.Row="2"/>
+            </Grid>
         </Border>
     </Grid>
 </UserControl>

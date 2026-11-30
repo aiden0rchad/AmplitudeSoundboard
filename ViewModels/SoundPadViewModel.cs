@@ -34,6 +34,7 @@ public sealed class SoundPadViewModel : ViewModelBase
     public SoundClip Clip { get; }
     public bool IsAdd { get; }
     public bool IsSound => !IsAdd;
+    public SoundPadViewModel? EditablePad => IsSound ? this : null;
     public System.Threading.Tasks.Task AddSounds() => owner.AddSounds();
     public string Hotkey => HotkeyDisplay.Format(Clip.Hotkey);
     public bool HasHotkey => Hotkey.Length > 0;
