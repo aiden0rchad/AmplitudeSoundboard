@@ -19,66 +19,113 @@
     along with AmplitudeSoundboard.  If not, see <https://www.gnu.org/licenses/>.
 -->
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:Amplitude.ViewModels" xmlns:views="using:Amplitude.Views" xmlns:c="using:Amplitude.Controls" x:Class="Amplitude.Views.SoundboardView" x:DataType="vm:MainWindowViewModel">
-<Grid ColumnDefinitions="300,*">
-<ScrollViewer Grid.Column="0" Margin="16,16,0,16" HorizontalScrollBarVisibility="Disabled">
-<StackPanel Spacing="12">
-<Border Classes="card"><StackPanel Spacing="10">
-<StackPanel Orientation="Horizontal" Spacing="8"><Path Data="{StaticResource MicIcon}" Stroke="{StaticResource TextMuted}" StrokeThickness="2" Width="16" Height="18" Stretch="Uniform"/><TextBlock Text="MICROPHONE" Classes="cardTitle"/></StackPanel>
-<ToggleSwitch Content="Mix into Discord" IsChecked="{Binding Config.MicEnabled}"/>
-<StackPanel Spacing="8" IsEnabled="{Binding Config.MicEnabled}">
-<ComboBox ItemsSource="{Binding SoundEngine.InputDeviceList}" SelectedItem="{Binding MicInputDevice}" PlaceholderText="Default input" AutomationProperties.Name="Microphone input"/>
-<ComboBox ItemsSource="{Binding ChannelModes}" SelectedIndex="{Binding Config.MicChannelMode}" AutomationProperties.Name="Microphone channels"/>
-<c:LevelMeter Level="{Binding Mic.Level}" Peak="{Binding Mic.Peak}" Height="8"/>
-<Grid ColumnDefinitions="*,Auto"><TextBlock Text="Voice volume" Classes="muted"/><TextBlock Grid.Column="1" Text="{Binding Config.MicVolume, StringFormat='{}{0} %'}"/></Grid>
-<Slider Minimum="0" Maximum="200" Value="{Binding Config.MicVolume}" AutomationProperties.Name="Microphone volume"/>
-<ToggleButton Classes="mute" IsChecked="{Binding Config.MicMuted}" Content="{Binding VoiceMuteLabel}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
-</StackPanel>
-<TextBlock Text="{Binding SoundEngine.MicError}" Foreground="{StaticResource Danger}" IsVisible="{Binding HasMicError}" TextWrapping="Wrap" FontSize="11"/>
-</StackPanel></Border>
-<Border Classes="card"><StackPanel Spacing="8">
-<TextBlock Text="SOUNDS" Classes="cardTitle"/>
-<Grid ColumnDefinitions="*,Auto"><TextBlock Text="Discord hears" Classes="muted"/><TextBlock Grid.Column="1" Text="{Binding Config.SoundsToDiscordVolume, StringFormat='{}{0} %'}"/></Grid>
-<Slider Minimum="0" Maximum="150" Value="{Binding Config.SoundsToDiscordVolume}" AutomationProperties.Name="Sounds to Discord volume"/>
-<c:LevelMeter Level="{Binding Sounds.Level}" Peak="{Binding Sounds.Peak}" Height="5"/>
-<Border Height="1" Background="{StaticResource Hairline}" Margin="0,6"/>
-<ToggleSwitch Content="You hear" IsChecked="{Binding Config.MonitorEnabled}"/>
-<StackPanel IsEnabled="{Binding Config.MonitorEnabled}" Spacing="8">
-<Grid ColumnDefinitions="*,Auto"><Slider Minimum="0" Maximum="150" Value="{Binding Config.MonitorVolume}" AutomationProperties.Name="Monitor volume"/><TextBlock Grid.Column="1" Text="{Binding Config.MonitorVolume, StringFormat='{}{0} %'}" VerticalAlignment="Center" Margin="8,0,0,0"/></Grid>
-<ComboBox ItemsSource="{Binding SoundEngine.OutputDeviceListWithoutGlobal}" SelectedItem="{Binding MonitorOutputDevice}" AutomationProperties.Name="Monitor output"/>
-</StackPanel>
-</StackPanel></Border>
-<Border Classes="card"><StackPanel Spacing="10">
-<TextBlock Text="DISCORD OUTPUT" Classes="cardTitle"/>
-<ComboBox ItemsSource="{Binding SoundEngine.OutputDeviceListWithoutGlobal}" SelectedItem="{Binding DiscordOutputDevice}" PlaceholderText="Choose output…" AutomationProperties.Name="Discord output"/>
-<StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="●" Foreground="{Binding StatusBrush}"/><TextBlock Text="{Binding RouteText}" FontSize="11" Classes="muted" TextTrimming="CharacterEllipsis" MaxWidth="210"/></StackPanel>
-<Border Background="#18FFB547" CornerRadius="8" Padding="8" IsVisible="{Binding MissingBlackHole}"><TextBlock Text="BlackHole isn't installed" Foreground="{StaticResource Warning}" FontSize="11"/></Border>
-<Button Classes="ghost" Content="Open setup guide" Command="{Binding OpenSetup}" HorizontalAlignment="Stretch"/>
-</StackPanel></Border>
-</StackPanel>
-</ScrollViewer>
-<Grid Grid.Column="1" RowDefinitions="Auto,Auto,*" Margin="24,20,20,16" DragDrop.AllowDrop="True" x:Name="DropTarget">
-<Grid ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,16">
-<StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center"><TextBlock Text="Soundboard" Classes="title"/><Border Background="{StaticResource Surface3}" CornerRadius="999" Padding="8,3"><TextBlock Text="{Binding ClipCount}" FontSize="11"/></Border></StackPanel>
-<views:PadSizeSelector Grid.Column="1" Margin="8,0,12,0"/>
-<Button Grid.Column="2" Classes="primary" Content="+ Add sounds" Command="{Binding AddSounds}"/>
-</Grid>
-<TextBlock Grid.Row="1" Text="{Binding Toast}" Foreground="{StaticResource Warning}" Margin="0,0,0,12" IsVisible="{Binding HasToast}"/>
-<ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasSounds}">
-<ItemsControl ItemsSource="{Binding Pads}" Margin="-6,0,0,0">
-<ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-<ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:SoundPadViewModel"><views:SoundPad/></DataTemplate></ItemsControl.ItemTemplate>
-</ItemsControl>
-</ScrollViewer>
-<StackPanel Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12" IsVisible="{Binding Empty}">
-<Border Background="#227C5CFF" CornerRadius="24" Padding="24" HorizontalAlignment="Center"><Path Data="{StaticResource SpeakerIcon}" Stroke="{StaticResource Accent}" StrokeThickness="2" Width="40" Height="40" Stretch="Uniform"/></Border>
-<TextBlock Text="Your soundboard is empty" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-<TextBlock Text="Drag audio files here, or" Classes="muted" HorizontalAlignment="Center"/>
-<Button Classes="primary" Content="Add sounds" Command="{Binding AddSounds}" HorizontalAlignment="Center"/>
-<TextBlock Text="{Binding AcceptedFiles}" Classes="faint" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="380"/>
-</StackPanel>
-<Border Grid.RowSpan="3" IsVisible="{Binding DragOver}" Background="#E60E1016" CornerRadius="16" IsHitTestVisible="False">
-<Grid><Rectangle Stroke="{StaticResource Accent}" StrokeThickness="2" StrokeDashArray="6,4" RadiusX="16" RadiusY="16"/><TextBlock Text="Drop to add sounds" Classes="title" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
-</Border>
-</Grid>
-</Grid>
+    <Grid ColumnDefinitions="300,*">
+        <ScrollViewer Grid.Column="0" Margin="16,16,0,16" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="10">
+                <Border Classes="card" Padding="12">
+                    <StackPanel Spacing="6">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <Path Data="{StaticResource MicIcon}" Stroke="{StaticResource TextMuted}" StrokeThickness="2" Width="16" Height="18" Stretch="Uniform"/>
+                                <TextBlock Text="MICROPHONE" Classes="cardTitle"/>
+                            </StackPanel>
+                            <ToggleSwitch ToolTip.Tip="Mix into Discord" IsChecked="{Binding Config.MicEnabled}" Grid.Column="1" OnContent="" OffContent="" MinWidth="0" HorizontalAlignment="Right" AutomationProperties.Name="Mix microphone into Discord"/>
+                        </Grid>
+                        <StackPanel Spacing="6" IsEnabled="{Binding Config.MicEnabled}">
+                            <ComboBox ItemsSource="{Binding SoundEngine.InputDeviceList}" SelectedItem="{Binding MicInputDevice}" PlaceholderText="Default input" AutomationProperties.Name="Microphone input"/>
+                            <ComboBox ItemsSource="{Binding ChannelModes}" SelectedIndex="{Binding Config.MicChannelMode}" AutomationProperties.Name="Microphone channels"/>
+                            <TextBlock Text="Input level" Classes="faint"/>
+                            <c:LevelMeter Level="{Binding Mic.Level}" Peak="{Binding Mic.Peak}" Height="8"/>
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="Voice volume" Classes="muted"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Config.MicVolume, StringFormat='{}{0} %'}"/>
+                            </Grid>
+                            <Slider Minimum="0" Maximum="200" Value="{Binding Config.MicVolume}" AutomationProperties.Name="Microphone volume"/>
+                            <ToggleButton Classes="mute" IsChecked="{Binding Config.MicMuted}" Content="{Binding VoiceMuteLabel}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="30"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding SoundEngine.MicError}" Foreground="{StaticResource Danger}" IsVisible="{Binding HasMicError}" TextWrapping="Wrap" FontSize="11"/>
+                    </StackPanel>
+                </Border>
+                <Border Classes="card" Padding="12">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="SOUNDS" Classes="cardTitle"/>
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="Discord hears" Classes="muted"/>
+                            <TextBlock Grid.Column="1" Text="{Binding Config.SoundsToDiscordVolume, StringFormat='{}{0} %'}"/>
+                        </Grid>
+                        <Slider Minimum="0" Maximum="150" Value="{Binding Config.SoundsToDiscordVolume}" AutomationProperties.Name="Sounds to Discord volume"/>
+                        <c:LevelMeter Level="{Binding Sounds.Level}" Peak="{Binding Sounds.Peak}" Height="5"/>
+                        <Border Height="1" Background="{StaticResource Hairline}" Margin="0,6"/>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <TextBlock Text="You hear" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                            <ToggleSwitch IsChecked="{Binding Config.MonitorEnabled}" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" OnContent="" OffContent="" MinWidth="0" AutomationProperties.Name="You hear"/>
+                        </Grid>
+                        <StackPanel IsEnabled="{Binding Config.MonitorEnabled}" Spacing="6">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Slider Minimum="0" Maximum="150" Value="{Binding Config.MonitorVolume}" AutomationProperties.Name="Monitor volume"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Config.MonitorVolume, StringFormat='{}{0} %'}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                            </Grid>
+                            <ComboBox ItemsSource="{Binding SoundEngine.OutputDeviceListWithoutGlobal}" SelectedItem="{Binding MonitorOutputDevice}" AutomationProperties.Name="Monitor output"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <Border Classes="card" Padding="12">
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="DISCORD OUTPUT" Classes="cardTitle"/>
+                        <ComboBox ItemsSource="{Binding SoundEngine.OutputDeviceListWithoutGlobal}" SelectedItem="{Binding DiscordOutputDevice}" PlaceholderText="Choose output…" AutomationProperties.Name="Discord output"/>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="●" Foreground="{Binding StatusBrush}"/>
+                            <TextBlock Text="{Binding RouteText}" FontSize="11" Classes="muted" TextTrimming="CharacterEllipsis" MaxWidth="210"/>
+                        </StackPanel>
+                        <Border Background="#18FFB547" CornerRadius="8" Padding="8" IsVisible="{Binding MissingBlackHole}">
+                            <TextBlock Text="BlackHole isn't installed" Foreground="{StaticResource Warning}" FontSize="11"/>
+                        </Border>
+                        <Button Classes="ghost" Content="Open setup guide" Command="{Binding OpenSetup}" HorizontalAlignment="Stretch"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+        <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*" Margin="24,20,20,16" DragDrop.AllowDrop="True" x:Name="DropTarget">
+            <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,16">
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <TextBlock Text="Soundboard" Classes="title"/>
+                    <Border Background="{StaticResource Surface3}" CornerRadius="999" Padding="8,3">
+                        <TextBlock Text="{Binding ClipCount}" FontSize="11"/>
+                    </Border>
+                </StackPanel>
+                <views:PadSizeSelector Grid.Column="1" Margin="8,0,12,0"/>
+                <Button Grid.Column="2" Classes="primary" Content="+ Add sounds" Command="{Binding AddSounds}"/>
+            </Grid>
+            <TextBlock Grid.Row="1" Text="{Binding Toast}" Foreground="{StaticResource Warning}" Margin="0,0,0,12" IsVisible="{Binding HasToast}"/>
+            <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasSounds}">
+                <ItemsControl ItemsSource="{Binding Pads}" Margin="-6,0,0,0">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SoundPadViewModel">
+                            <views:SoundPad/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <StackPanel Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12" IsVisible="{Binding Empty}">
+                <Border Background="#227C5CFF" CornerRadius="24" Padding="24" HorizontalAlignment="Center">
+                    <Path Data="{StaticResource SpeakerIcon}" Stroke="{StaticResource Accent}" StrokeThickness="2" Width="40" Height="40" Stretch="Uniform"/>
+                </Border>
+                <TextBlock Text="Your soundboard is empty" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                <TextBlock Text="Drag audio files here, or" Classes="muted" HorizontalAlignment="Center"/>
+                <Button Classes="primary" Content="Add sounds" Command="{Binding AddSounds}" HorizontalAlignment="Center"/>
+                <TextBlock Text="{Binding AcceptedFiles}" Classes="faint" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="380"/>
+            </StackPanel>
+            <Border Grid.RowSpan="3" IsVisible="{Binding DragOver}" Background="#E60E1016" CornerRadius="16" IsHitTestVisible="False">
+                <Grid>
+                    <Rectangle Stroke="{StaticResource Accent}" StrokeThickness="2" StrokeDashArray="6,4" RadiusX="16" RadiusY="16"/>
+                    <TextBlock Text="Drop to add sounds" Classes="title" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
 </UserControl>

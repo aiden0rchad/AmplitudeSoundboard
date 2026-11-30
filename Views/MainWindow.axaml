@@ -19,38 +19,72 @@
     along with AmplitudeSoundboard.  If not, see <https://www.gnu.org/licenses/>.
 -->
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:Amplitude.ViewModels" xmlns:views="using:Amplitude.Views" x:Class="Amplitude.Views.MainWindow" x:DataType="vm:MainWindowViewModel" Title="Amplitude" Width="1120" Height="740" MinWidth="860" MinHeight="580" Background="{StaticResource Background}" KeyDown="WindowKeyDown">
-<Grid>
-<Grid RowDefinitions="52,*,64" IsEnabled="{Binding MainEnabled}">
-<Border Grid.Row="0" BorderBrush="{StaticResource Hairline}" BorderThickness="0,0,0,1" PointerPressed="TitleBarPressed">
-<Grid ColumnDefinitions="Auto,*,Auto" Margin="78,0,16,0">
-<StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-<Border Width="24" Height="24" CornerRadius="7"><Border.Background><LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#7C5CFF" Offset="0"/><GradientStop Color="#FF7AC6" Offset="1"/></LinearGradientBrush></Border.Background><StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="2"><Border Background="White" Width="3" Height="7" CornerRadius="2" VerticalAlignment="Center"/><Border Background="White" Width="3" Height="14" CornerRadius="2"/><Border Background="White" Width="3" Height="10" CornerRadius="2" VerticalAlignment="Center"/></StackPanel></Border>
-<TextBlock Text="Amplitude" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
-</StackPanel>
-<Border Grid.Column="1" Background="{StaticResource Surface}" CornerRadius="999" Padding="3" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12,0">
-<StackPanel Orientation="Horizontal"><ToggleButton Classes="segment" Content="Soundboard" IsChecked="{Binding BoardVisible, Mode=OneWay}" Command="{Binding ShowBoard}"/><ToggleButton Classes="segment" Content="Mixer" IsChecked="{Binding MixerVisible, Mode=OneWay}" Command="{Binding ShowMixer}"/></StackPanel>
-</Border>
-<StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-<TextBox Width="220" Watermark="Search sounds" Text="{Binding Search}" IsVisible="{Binding BoardVisible}" AutomationProperties.Name="Search sounds"/>
-<Button Classes="ghost" Background="{StaticResource Surface}" CornerRadius="999" Foreground="{Binding StatusBrush}" FontSize="11" Content="{Binding StatusText}" Command="{Binding OpenSetup}" Padding="10,7"/>
-<Button Classes="ghost icon" Command="{Binding OpenSettings}" ToolTip.Tip="Settings" AutomationProperties.Name="Settings"><Path Data="{StaticResource GearIcon}" Stroke="{StaticResource TextMuted}" StrokeThickness="1.7" Stretch="Uniform"/></Button>
-</StackPanel>
-</Grid>
-</Border>
-<views:SoundboardView Grid.Row="1" IsVisible="{Binding BoardVisible}"/>
-<views:MixerView Grid.Row="1" IsVisible="{Binding MixerVisible}"/>
-<Border Grid.Row="2" Background="{StaticResource Surface}" BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0" Padding="24,12">
-<Grid ColumnDefinitions="*,Auto">
-<StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center" IsVisible="{Binding HasPlaying}">
-<Ellipse Width="8" Height="8" Fill="{Binding Latest.Color}"/>
-<StackPanel Spacing="5"><TextBlock Text="{Binding Latest.Name}" MaxWidth="240" TextTrimming="CharacterEllipsis"/><ProgressBar Width="240" Height="3" Maximum="1" Minimum="0" Value="{Binding Latest.ProgressPct}"/></StackPanel>
-<TextBlock Text="{Binding MorePlaying}" Classes="muted" VerticalAlignment="Center"/>
-</StackPanel>
-<TextBlock Text="Nothing playing" Classes="faint" VerticalAlignment="Center" IsVisible="{Binding NothingPlaying}"/>
-<Button Grid.Column="1" Classes="danger" Command="{Binding StopAll}" AutomationProperties.Name="Stop all sounds"><StackPanel Orientation="Horizontal" Spacing="8"><Path Data="{StaticResource StopIcon}" Fill="#FF8A95" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center"/><TextBlock Text="Stop all" Foreground="#FF8A95"/><TextBlock Text="{Binding StopHotkey}" Foreground="#CCFF8A95" FontSize="11" VerticalAlignment="Center"/></StackPanel></Button>
-</Grid>
-</Border>
-</Grid>
-<views:OverlayHost/>
-</Grid>
+    <Window.Styles>
+        <Style Selector="TextBox.search">
+            <Setter Property="Width" Value="220"/>
+        </Style>
+        <Style Selector="Window.compact TextBox.search">
+            <Setter Property="Width" Value="108"/>
+        </Style>
+    </Window.Styles>
+    <Grid>
+        <Grid RowDefinitions="52,*,64" IsEnabled="{Binding MainEnabled}">
+            <Border Grid.Row="0" BorderBrush="{StaticResource Hairline}" BorderThickness="0,0,0,1" PointerPressed="TitleBarPressed">
+                <Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="78,0,0,0">
+                        <Border Width="24" Height="24" CornerRadius="7">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                                    <GradientStop Color="#7C5CFF" Offset="0"/>
+                                    <GradientStop Color="#FF7AC6" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="2">
+                                <Border Background="White" Width="3" Height="7" CornerRadius="2" VerticalAlignment="Center"/>
+                                <Border Background="White" Width="3" Height="14" CornerRadius="2"/>
+                                <Border Background="White" Width="3" Height="10" CornerRadius="2" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Text="Amplitude" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,16,0">
+                        <TextBox Classes="search" Watermark="Search sounds" Text="{Binding Search}" IsVisible="{Binding BoardVisible}" AutomationProperties.Name="Search sounds"/>
+                        <Button Classes="ghost" Background="{StaticResource Surface}" CornerRadius="999" Foreground="{Binding StatusBrush}" FontSize="11" Content="{Binding StatusText}" Command="{Binding OpenSetup}" Padding="10,7"/>
+                        <Button Classes="ghost icon" Command="{Binding OpenSettings}" ToolTip.Tip="Settings" AutomationProperties.Name="Settings">
+                            <Path Data="{StaticResource GearIcon}" Stroke="{StaticResource TextMuted}" StrokeThickness="1.7" Stretch="Uniform"/>
+                        </Button>
+                    </StackPanel>
+                    <Border Background="{StaticResource Surface}" CornerRadius="999" Padding="3" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0">
+                        <StackPanel Orientation="Horizontal">
+                            <ToggleButton Classes="segment" Content="Soundboard" IsChecked="{Binding BoardVisible, Mode=OneWay}" Command="{Binding ShowBoard}"/>
+                            <ToggleButton Classes="segment" Content="Mixer" IsChecked="{Binding MixerVisible, Mode=OneWay}" Command="{Binding ShowMixer}"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+            <views:SoundboardView Grid.Row="1" IsVisible="{Binding BoardVisible}"/>
+            <views:MixerView Grid.Row="1" IsVisible="{Binding MixerVisible}"/>
+            <Border Grid.Row="2" Background="{StaticResource Surface}" BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0" Padding="24,12">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center" IsVisible="{Binding HasPlaying}">
+                        <Ellipse Width="8" Height="8" Fill="{Binding Latest.Color}"/>
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="{Binding Latest.Name}" MaxWidth="240" TextTrimming="CharacterEllipsis"/>
+                            <ProgressBar Width="240" Height="3" Maximum="1" Minimum="0" Value="{Binding Latest.ProgressPct}"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding MorePlaying}" Classes="muted" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <TextBlock Text="Nothing playing" Classes="faint" VerticalAlignment="Center" IsVisible="{Binding NothingPlaying}"/>
+                    <Button Grid.Column="1" Classes="danger" Command="{Binding StopAll}" AutomationProperties.Name="Stop all sounds">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Path Data="{StaticResource StopIcon}" Fill="#FF8A95" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center"/>
+                            <TextBlock Text="Stop all" Foreground="#FF8A95"/>
+                            <TextBlock Text="{Binding StopHotkey}" Foreground="#CCFF8A95" FontSize="11" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </Grid>
+            </Border>
+        </Grid>
+        <views:OverlayHost/>
+    </Grid>
 </Window>

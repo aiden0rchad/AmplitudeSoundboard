@@ -90,6 +90,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     public SoundClip? EditClip => editClip;
     public string EditAudioPath => EditClip?.AudioFilePath is { } path && path.Length > 48 ? path[..21] + "…" + path[^26..] : EditClip?.AudioFilePath ?? "";
     public string EditHotkey => recordingClip ? "Press keys… (Esc cancels)" : HotkeyDisplay.Format(EditClip?.Hotkey) is { Length: > 0 } key ? key : "None";
+    public string StopHotkeyChip => string.IsNullOrEmpty(StopHotkey) ? "None" : StopHotkey;
     public string StopHotkey => recordingStop ? "Press keys… (Esc cancels)" : HotkeyDisplay.Format(Config.GlobalKillAudioHotkey);
     private bool recordingClip, recordingStop, deleteArmed;
     public string DeleteLabel => deleteArmed ? "Click again to delete" : "Delete";
@@ -172,7 +173,7 @@ public sealed class MainWindowViewModel : ViewModelBase
             addPad.Resize();
         }
         if (e.PropertyName == nameof(Config.BoardOrder)) FilterPads();
-        if (e.PropertyName == nameof(Config.GlobalKillAudioHotkey)) { recordingStop = false; OnPropertyChanged(nameof(StopHotkey)); }
+        if (e.PropertyName == nameof(Config.GlobalKillAudioHotkey)) { recordingStop = false; OnPropertyChanged(nameof(StopHotkey)); OnPropertyChanged(nameof(StopHotkeyChip)); }
         OnPropertyChanged(nameof(VoiceMuteLabel)); RefreshStatus();
     });
     private void SaveTick(object? sender, EventArgs e)
@@ -291,7 +292,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     {
         KeyboardHook.CancelRecording();
         recordingStop = HotkeysManager.RecordGlobalStopSoundHotkey(Config);
-        OnPropertyChanged(nameof(StopHotkey));
+        OnPropertyChanged(nameof(StopHotkey)); OnPropertyChanged(nameof(StopHotkeyChip));
     }
     public void ClearStopHotkey() { KeyboardHook.CancelRecording(); Config.GlobalKillAudioHotkey = ""; }
     public async Task AddSounds()

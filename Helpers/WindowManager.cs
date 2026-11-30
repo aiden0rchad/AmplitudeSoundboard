@@ -233,11 +233,11 @@ namespace Amplitude.Helpers
                 {
                     if (mainWindowData.Height.HasValue)
                     {
-                        window.Height = mainWindowData.Height.Value;
+                        window.Height = Math.Max(window.MinHeight, mainWindowData.Height.Value);
                     }
                     if (mainWindowData.Width.HasValue)
                     {
-                        window.Width = mainWindowData.Width.Value;
+                        window.Width = Math.Max(window.MinWidth, mainWindowData.Width.Value);
                     }
                     if (mainWindowData.WindowPosition != null)
                     {

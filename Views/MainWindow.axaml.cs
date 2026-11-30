@@ -33,7 +33,7 @@ namespace Amplitude.Views;
 
 public partial class MainWindow : Window
 {
-    public const string WindowId = "main";
+    public const string WindowId = "main-v2";
     public (double height, double width) WindowSize = (740, 1120);
     public MainWindow()
     {
@@ -51,6 +51,7 @@ public partial class MainWindow : Window
         if (e.Property == IsVisibleProperty && DataContext is MainWindowViewModel vm) vm.WindowVisible = IsVisible;
         if (e.Property == BoundsProperty)
         {
+            Classes.Set("compact", Bounds.Width < 1060);
             WindowSize = (Bounds.Height, Bounds.Width);
             Locator.Current.GetService<WindowManager>()!.WindowSizesOrPositionsChanged();
         }

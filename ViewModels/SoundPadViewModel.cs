@@ -44,6 +44,7 @@ public sealed class SoundPadViewModel : ViewModelBase
     public bool HasImage => Image != null;
     public double PadWidth => owner.PadWidth;
     public double PadHeight => owner.PadHeight;
+    public double HotkeyMaxWidth => Math.Max(0, PadWidth - 64);
     public double ProgressWidth => Progress * PadWidth;
     public double Progress { get; private set; }
     public bool IsPlaying { get; private set; }
@@ -67,7 +68,7 @@ public sealed class SoundPadViewModel : ViewModelBase
     public void SetHotkey() { Edit(); owner.RecordClipHotkey(); }
     public void Duplicate() => owner.Duplicate(Clip);
     public void Remove() => SoundClipManager.RemoveSoundClip(Clip.Id);
-    public void Resize() { OnPropertyChanged(nameof(PadWidth)); OnPropertyChanged(nameof(PadHeight)); OnPropertyChanged(nameof(ProgressWidth)); }
+    public void Resize() { OnPropertyChanged(nameof(PadWidth)); OnPropertyChanged(nameof(PadHeight)); OnPropertyChanged(nameof(HotkeyMaxWidth)); OnPropertyChanged(nameof(ProgressWidth)); }
     public void Update(PlayingClip? playing)
     {
         bool active = playing != null;

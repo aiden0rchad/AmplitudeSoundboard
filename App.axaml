@@ -18,19 +18,17 @@
     You should have received a copy of the GNU General Public License
     along with AmplitudeSoundboard.  If not, see <https://www.gnu.org/licenses/>.
 -->
-<Application xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="using:Amplitude"
-             x:Class="AmplitudeSoundboard.App"
-             xmlns:vm="using:AmplitudeSoundboard"
-             x:DataType="vm:App" RequestedThemeVariant="Dark">
+<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:Amplitude" xmlns:vm="using:AmplitudeSoundboard" x:Class="AmplitudeSoundboard.App" x:DataType="vm:App" RequestedThemeVariant="Dark">
     <Application.DataTemplates>
         <local:ViewLocator/>
     </Application.DataTemplates>
-
     <Application.Styles>
-      <FluentTheme><FluentTheme.Palettes><ColorPaletteResources x:Key="Dark" Accent="#7C5CFF"/></FluentTheme.Palettes></FluentTheme>
-      <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
-      <StyleInclude Source="avares://amplitude_soundboard/Styles/Theme.axaml"/>
+        <FluentTheme>
+            <FluentTheme.Palettes>
+                <ColorPaletteResources x:Key="Dark" Accent="#7C5CFF"/>
+            </FluentTheme.Palettes>
+        </FluentTheme>
+        <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml"/>
+        <StyleInclude Source="avares://amplitude_soundboard/Styles/Theme.axaml"/>
     </Application.Styles>
 </Application>

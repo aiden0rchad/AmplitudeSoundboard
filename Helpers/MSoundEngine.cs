@@ -45,9 +45,11 @@ public sealed class MSoundEngine : ISoundEngine
     private readonly RecordProcedure recordProcedure;
     private readonly float[] recordBuffer = new float[48000];
     private Config? config;
-    private int discordBus, soundsSub, monitorBus, micPush, recording;
+    private int discordBus, soundsSub, monitorBus, recording;
+    private volatile int micPush, micChannelMode;
     private int discordDevice = -2, monitorDevice = -2;
-    private bool recordInitialized, disposed, pluginsLoaded;
+    private bool recordInitialized, pluginsLoaded;
+    private volatile bool disposed;
     private volatile float micPeak;
     private MixerLevels lastLevels;
     private readonly Dictionary<string, int> inputs = [];
@@ -136,6 +138,7 @@ public sealed class MSoundEngine : ISoundEngine
     {
         if (config != null) config.PropertyChanged -= ConfigChanged;
         config = configManager.Value.Config;
+        micChannelMode = config.MicChannelMode;
         config.PropertyChanged += ConfigChanged;
     }
 
@@ -148,6 +151,7 @@ public sealed class MSoundEngine : ISoundEngine
                 case nameof(Config.DiscordOutputDevice): RebuildDiscord(); RebuildMonitor(); break;
                 case nameof(Config.MonitorOutputDevice):
                 case nameof(Config.MonitorEnabled): RebuildMonitor(); break;
+                case nameof(Config.MicChannelMode): micChannelMode = config!.MicChannelMode; break;
                 case nameof(Config.MicInputDevice):
                 case nameof(Config.MicEnabled): StopMic(); StartMic(); break;
             }
@@ -296,38 +300,36 @@ public sealed class MSoundEngine : ISoundEngine
 
     private void StopMic()
     {
-        // Callback uses TryEnter, so RecordFree cannot deadlock waiting for it.
+        // Unpublish first; a callback that already captured the handle can finish safely.
+        int push = micPush;
+        micPush = 0;
         if (recording != 0) Bass.ChannelStop(recording);
         recording = 0;
         if (recordInitialized) Bass.RecordFree();
         recordInitialized = false;
-        if (micPush != 0) Bass.StreamFree(micPush);
-        micPush = 0;
+        if (push != 0) Bass.StreamFree(push);
         micPeak = 0;
     }
 
     private bool RecordData(int handle, IntPtr buffer, int length, IntPtr user)
     {
-        if (!Monitor.TryEnter(bass_lock)) return true;
-        try
+        int push = micPush;
+        int mode = micChannelMode;
+        if (push == 0 || disposed) return true;
+        float peak = 0;
+        int count = length / sizeof(float);
+        for (int offset = 0; offset < count;)
         {
-            if (micPush == 0 || disposed) return true;
-            float peak = 0;
-            int count = length / sizeof(float);
-            for (int offset = 0; offset < count;)
-            {
-                int n = Math.Min(recordBuffer.Length, count - offset);
-                Marshal.Copy(IntPtr.Add(buffer, offset * sizeof(float)), recordBuffer, 0, n);
-                peak = Math.Max(peak, ProcessMicSamples(recordBuffer.AsSpan(0, n), config!.MicChannelMode));
-                // Bound latency if the output is interrupted.
-                if (Bass.StreamPutData(micPush, IntPtr.Zero, 0) < SAMPLE_RATE * 2 * sizeof(float) / 4)
-                    Bass.StreamPutData(micPush, recordBuffer, n * sizeof(float));
-                offset += n;
-            }
-            micPeak = Math.Clamp(peak, 0, 1);
-            return true;
+            int n = Math.Min(recordBuffer.Length, count - offset);
+            Marshal.Copy(IntPtr.Add(buffer, offset * sizeof(float)), recordBuffer, 0, n);
+            peak = Math.Max(peak, ProcessMicSamples(recordBuffer.AsSpan(0, n), mode));
+            // Bound latency if the output is interrupted. A stale handle fails harmlessly.
+            if (Bass.StreamPutData(push, IntPtr.Zero, 0) < SAMPLE_RATE * 2 * sizeof(float) / 4)
+                Bass.StreamPutData(push, recordBuffer, n * sizeof(float));
+            offset += n;
         }
-        finally { Monitor.Exit(bass_lock); }
+        micPeak = peak;
+        return true;
     }
 
     internal static float ProcessMicSamples(Span<float> samples, int mode)
@@ -344,20 +346,34 @@ public sealed class MSoundEngine : ISoundEngine
 
     private void AddRoute(PlayingClip playing, int bus)
     {
-        if (bus == 0 || playing.FreeAt != 0) return;
-        Bass.CurrentDevice = bus == monitorBus ? monitorDevice : discordDevice;
+        int device;
+        lock (bass_lock)
+        {
+            if (bus == 0 || playing.FreeAt != 0 || disposed) return;
+            device = bus == monitorBus ? monitorDevice : discordDevice;
+        }
+        // Device selection is per-thread. File opening/decoder initialization must not hold bass_lock.
+        Bass.CurrentDevice = device;
         int handle = Bass.CreateStream(playing.Source.AudioFilePath, 0, 0, BassFlags.Decode | BassFlags.Float | (playing.LoopClip ? BassFlags.Loop : 0));
         if (handle == 0) { windowManager.Value.ShowErrorString($"Could not decode {playing.Name}: {Bass.LastError}"); return; }
-        if (playing.CurrentPos > 0) Bass.ChannelSetPosition(handle, Bass.ChannelSeconds2Bytes(handle, playing.CurrentPos));
-        Bass.ChannelSetAttribute(handle, ChannelAttribute.Volume, playing.ClipGain * playing.Volume / 100d);
-        if (!BassMix.MixerAddChannel(bus, handle, BassFlags.MixerChanDownMix | BassFlags.MixerChanBuffer))
+        lock (bass_lock)
         {
-            Bass.StreamFree(handle);
-            windowManager.Value.ShowErrorString($"Could not route {playing.Name}: {Bass.LastError}");
-            return;
+            if (disposed || (bus != soundsSub && bus != monitorBus))
+            {
+                Bass.StreamFree(handle);
+                return;
+            }
+            if (playing.CurrentPos > 0) Bass.ChannelSetPosition(handle, Bass.ChannelSeconds2Bytes(handle, playing.CurrentPos));
+            Bass.ChannelSetAttribute(handle, ChannelAttribute.Volume, playing.ClipGain * playing.Volume / 100d);
+            if (!BassMix.MixerAddChannel(bus, handle, BassFlags.MixerChanDownMix | BassFlags.MixerChanBuffer))
+            {
+                Bass.StreamFree(handle);
+                windowManager.Value.ShowErrorString($"Could not route {playing.Name}: {Bass.LastError}");
+                return;
+            }
+            playing.Handles.Add(handle);
+            routes[handle] = bus;
         }
-        playing.Handles.Add(handle);
-        routes[handle] = bus;
     }
 
     public void Play(SoundClip source, bool fromQueue = false) => OnUI(() =>
@@ -371,14 +387,17 @@ public sealed class MSoundEngine : ISoundEngine
             return;
         }
         if (!BrowseIO.ValidAudioFile(source.AudioFilePath, true, source)) return;
+        if (config == null) RefreshDevices();
+        var playing = new PlayingClip(source.Name, id, "Discord / monitor", 0, 1, source.LoopClip, 80)
+        {
+            Source = source.ShallowCopy(),
+            Color = PadColors.Resolve(source.Color, id),
+            ClipGain = Math.Clamp(source.Volume, 0, 200) / 100d
+        };
+        AddRoute(playing, soundsSub);
+        AddRoute(playing, monitorBus);
         lock (bass_lock)
         {
-            if (config == null) RefreshDevices();
-            var playing = new PlayingClip(source.Name, id, "Discord / monitor", 0, 1, source.LoopClip,
-                80)
-            { Source = source.ShallowCopy(), Color = PadColors.Resolve(source.Color, id), ClipGain = Math.Clamp(source.Volume, 0, 200) / 100d };
-            AddRoute(playing, soundsSub);
-            AddRoute(playing, monitorBus);
             if (playing.Handles.Count == 0) return;
             int handle = playing.Handles[0];
             playing.Length = Bass.ChannelBytes2Seconds(handle, Bass.ChannelGetLength(handle));
@@ -389,6 +408,7 @@ public sealed class MSoundEngine : ISoundEngine
 
     private void Tick(object? sender, EventArgs e)
     {
+        SoundClip? next = null;
         lock (bass_lock)
         {
             foreach (var clip in CurrentlyPlaying.ToArray())
@@ -412,11 +432,11 @@ public sealed class MSoundEngine : ISoundEngine
             }
             if (CurrentlyPlaying.Count == 0 && Queued.Count > 0)
             {
-                var next = Queued[0];
+                next = Queued[0];
                 Queued.RemoveAt(0);
-                Play(next, true);
             }
         }
+        if (next != null) Play(next, true);
     }
 
     private void FreeClip(PlayingClip clip)
