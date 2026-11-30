@@ -1,4 +1,4 @@
-﻿/*
+/*
     AmplitudeSoundboard
     Copyright (C) 2021-2026 dan0v
     https://git.dan0v.com/AmplitudeSoundboard
@@ -21,6 +21,7 @@
 
 using Amplitude.Models;
 using AmplitudeSoundboard;
+using Splat;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -129,6 +130,15 @@ namespace Amplitude.Helpers
             }
         }
 
+        public void SynchronizeBoardOrder()
+        {
+            var manager = Locator.Current.GetService<ConfigManager>()!;
+            var order = manager.Config.BoardOrder.Where(SoundClips.ContainsKey).Distinct().ToList();
+            order.AddRange(SoundClips.Values.OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).Select(c => c.Id).Where(id => !order.Contains(id)));
+            manager.Config.BoardOrder = order;
+            manager.SaveAndOverwriteConfig(manager.Config);
+        }
+
         private void InitializeSoundClips(Dictionary<string, SoundClip> soundClips)
         {
             foreach (KeyValuePair<string, SoundClip> item in soundClips)
@@ -218,6 +228,7 @@ namespace Amplitude.Helpers
             }
             ValidateSoundClip(clip);
             StoreSavedSoundClips();
+            SynchronizeBoardOrder();
             OnPropertyChanged(nameof(FilteredSoundClipList));
             OnPropertyChanged(nameof(SoundClips));
         }
@@ -234,6 +245,7 @@ namespace Amplitude.Helpers
                 HotkeysManager.RemoveHotkey(id, clip?.Hotkey);
 
                 SoundClips.Remove(id);
+                SynchronizeBoardOrder();
 
                 StoreSavedSoundClips();
                 OnPropertyChanged(nameof(FilteredSoundClipList));

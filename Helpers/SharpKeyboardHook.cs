@@ -1,4 +1,4 @@
-﻿/*
+/*
     AmplitudeSoundboard
     Copyright (C) 2021-2026 dan0v
     https://git.dan0v.com/AmplitudeSoundboard
@@ -47,6 +47,13 @@ namespace Amplitude.Helpers
         private IGlobalHook? sharpHook;
         private Task? hookTask;
         private volatile bool hookAvailable;
+        public bool HotkeysAvailable => hookAvailable;
+        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+        private void SetAvailable(bool value)
+        {
+            hookAvailable = value;
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => PropertyChanged?.Invoke(this, new(nameof(HotkeysAvailable))));
+        }
         private volatile bool disposed;
         private List<(SoundClip clip, Action<SoundClip, string> callback)> soundClipCallbacks = new();
         private (Config? config, Action<Config, string> callback) globalStopCallback;
@@ -63,12 +70,12 @@ namespace Amplitude.Helpers
             _configManager = configManager;
         }
 
-        public bool StartHotkeys()
+        public bool StartHotkeys(bool promptForPermission = false)
         {
-            return StartHook();
+            return StartHook(promptForPermission);
         }
 
-        private bool StartHook()
+        private bool StartHook(bool promptForPermission)
         {
             if (disposed)
             {
@@ -88,10 +95,10 @@ namespace Amplitude.Helpers
 #endif
 
 #if MacOS
-            if (!UioHookProvider.Instance.IsAxApiEnabled(true))
+            if (!UioHookProvider.Instance.IsAxApiEnabled(promptForPermission))
             {
-                ShowMacOSAccessibilityError();
-                OpenAccessibilitySettings();
+                if (promptForPermission) OpenAccessibilitySettings();
+                SetAvailable(false);
                 return false;
             }
 #endif
@@ -123,17 +130,17 @@ namespace Amplitude.Helpers
 
         private void HandleHookEnabled(object? sender, HookEventArgs e)
         {
-            hookAvailable = true;
+            SetAvailable(true);
         }
 
         private void HandleHookDisabled(object? sender, HookEventArgs e)
         {
-            hookAvailable = false;
+            SetAvailable(false);
         }
 
         private void HandleHookFailure(Task task)
         {
-            hookAvailable = false;
+            SetAvailable(false);
             if (task.Exception == null)
             {
                 return;
@@ -150,13 +157,11 @@ namespace Amplitude.Helpers
 
         private void HandleHookException(HookException ex)
         {
-            hookAvailable = false;
+            SetAvailable(false);
             CancelPendingHotkeyRecorders();
 #if MacOS
             if (ex.Result == UioHookResult.ErrorAxApiDisabled)
             {
-                ShowMacOSAccessibilityError();
-                OpenAccessibilitySettings();
                 return;
             }
 #endif
@@ -182,12 +187,7 @@ namespace Amplitude.Helpers
                 return true;
             }
 
-            return StartHook();
-        }
-
-        private static void ShowMacOSAccessibilityError()
-        {
-            Locator.Current.GetService<WindowManager>()!.ShowErrorString(Localization.Localizer.Instance["MacOSAccessibilityError"]);
+            return StartHook(true);
         }
 
         private static void OpenAccessibilitySettings()
@@ -241,7 +241,7 @@ namespace Amplitude.Helpers
 
         private void ProcessHotkey(string currentKey)
         {
-            var fullKey = FullKey(currentKey);
+            var fullKey = currentKey == HotkeysManager.UNBIND_HOTKEY ? currentKey : FullKey(currentKey);
 
             (Config? config, Action<Config, string> callback)? globalStop = null;
             List<(SoundClip clip, Action<SoundClip, string> callback)>? clipCallbacks = null;
@@ -326,8 +326,6 @@ namespace Amplitude.Helpers
         {
             switch (keyCode)
             {
-                case KeyCode.VcLeftMeta:
-                case KeyCode.VcRightMeta:
                 case KeyCode.VcUndefined:
                     return true;
                 default: return false;
@@ -338,6 +336,8 @@ namespace Amplitude.Helpers
         {
             switch (keyCode)
             {
+                case KeyCode.VcLeftMeta:
+                case KeyCode.VcRightMeta:
                 case KeyCode.VcLeftAlt:
                 case KeyCode.VcRightAlt:
                 case KeyCode.VcLeftControl:
@@ -434,6 +434,11 @@ namespace Amplitude.Helpers
                 globalStopCallback = (config, callback);
             }
             return true;
+        }
+
+        public void CancelRecording()
+        {
+            lock (hotkeyCallbacksLock) { soundClipCallbacks.Clear(); globalStopCallback = default; }
         }
 
         public void Dispose()

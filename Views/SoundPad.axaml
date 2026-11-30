@@ -1,0 +1,53 @@
+<!--
+    AmplitudeSoundboard
+    Copyright (C) 2021-2026 dan0v
+    https://git.dan0v.com/AmplitudeSoundboard
+
+    This file is part of AmplitudeSoundboard.
+
+    AmplitudeSoundboard is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    AmplitudeSoundboard is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with AmplitudeSoundboard.  If not, see <https://www.gnu.org/licenses/>.
+-->
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:Amplitude.ViewModels" x:Class="Amplitude.Views.SoundPad" x:DataType="vm:SoundPadViewModel" Classes.sound="{Binding IsSound}">
+<UserControl.Styles>
+<Style Selector="Button.pad"><Setter Property="Padding" Value="0"/><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="VerticalContentAlignment" Value="Stretch"/><Setter Property="RenderTransformOrigin" Value="50%,50%"/><Setter Property="RenderTransform" Value="scale(1)"/><Setter Property="Transitions"><Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.12"/></Transitions></Setter></Style>
+<Style Selector="Button.pad:pointerover"><Setter Property="RenderTransform" Value="scale(1.03)"/></Style>
+<Style Selector="Button.pad:pressed"><Setter Property="RenderTransform" Value="scale(0.97)"/></Style>
+<Style Selector="Button.edit"><Setter Property="IsVisible" Value="False"/></Style>
+<Style Selector="UserControl.sound:pointerover Button.edit"><Setter Property="IsVisible" Value="True"/></Style>
+<Style Selector="Button.pad:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="#14FFFFFF"/></Style>
+<Style Selector="Border.hoverOverlay"><Setter Property="Opacity" Value="0"/></Style>
+<Style Selector="UserControl.sound:pointerover Border.hoverOverlay"><Setter Property="Opacity" Value="0.08"/></Style>
+</UserControl.Styles>
+<Grid Width="{Binding PadWidth}" Height="{Binding PadHeight}" Margin="6">
+<Button Classes="pad" Command="{Binding Play}" IsVisible="{Binding IsSound}" AutomationProperties.Name="{Binding Clip.Name}">
+<Button.ContextMenu><ContextMenu><MenuItem Header="Play" Command="{Binding Play}"/><MenuItem Header="Edit…" Command="{Binding Edit}"/><MenuItem Header="Set hotkey…" Command="{Binding SetHotkey}"/><MenuItem Header="Duplicate" Command="{Binding Duplicate}"/><Separator/><MenuItem Header="Remove" Foreground="#FF8A95" Command="{Binding Remove}"/></ContextMenu></Button.ContextMenu>
+<Border Background="{Binding Background}" CornerRadius="14" BoxShadow="{Binding Shadow}" ClipToBounds="True">
+<Grid>
+<Image Source="{Binding Image}" Stretch="UniformToFill" IsVisible="{Binding HasImage}"/>
+<Border IsVisible="{Binding HasImage}"><Border.Background><LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="Transparent" Offset="0.3"/><GradientStop Color="#D9000000" Offset="1"/></LinearGradientBrush></Border.Background></Border>
+<Border Background="#26FFFFFF" Width="{Binding ProgressWidth}" HorizontalAlignment="Left"/>
+<Border Classes="hoverOverlay" Background="White"/>
+<Border BorderBrush="White" BorderThickness="{Binding PlayingBorder}" CornerRadius="14"/>
+<Border Background="#55000000" CornerRadius="999" Padding="7,3" Margin="10" HorizontalAlignment="Left" VerticalAlignment="Top" IsVisible="{Binding HasHotkey}"><TextBlock Text="{Binding Hotkey}" FontSize="11" FontWeight="SemiBold" Foreground="White"/></Border>
+<Path Data="{StaticResource LoopIcon}" Stroke="White" StrokeThickness="2" Width="18" Height="18" Stretch="Uniform" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10" IsVisible="{Binding Clip.LoopClip}"/>
+<TextBlock Text="{Binding Clip.Name}" Foreground="{Binding NameBrush}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" VerticalAlignment="Bottom" Margin="12"/>
+</Grid>
+</Border>
+</Button>
+<Button Classes="edit" Command="{Binding Edit}" Background="#66000000" Foreground="White" Width="24" Height="24" CornerRadius="999" Padding="2" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" Content="⋯" ToolTip.Tip="Edit sound" AutomationProperties.Name="Edit sound"/>
+<Button Classes="pad" IsVisible="{Binding IsAdd}" Command="{Binding AddSounds}" AutomationProperties.Name="Add sounds">
+<Grid><Rectangle Stroke="#668B91A3" StrokeThickness="2" StrokeDashArray="4,3" RadiusX="14" RadiusY="14"/><StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"><TextBlock Text="+" FontSize="28" HorizontalAlignment="Center" Classes="muted"/><TextBlock Text="Add sounds" Classes="muted"/></StackPanel></Grid>
+</Button>
+</Grid>
+</UserControl>

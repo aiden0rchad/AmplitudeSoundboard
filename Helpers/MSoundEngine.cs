@@ -1,4 +1,4 @@
-﻿/*
+/*
     AmplitudeSoundboard
     Copyright (C) 2021-2026 dan0v
     https://git.dan0v.com/AmplitudeSoundboard
@@ -20,365 +20,474 @@
 */
 
 using Amplitude.Models;
-using Amplitude.ViewModels;
+using Avalonia.Threading;
 using ManagedBass;
 using ManagedBass.Mix;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.IO;
+using System.ComponentModel;
 using System.Linq;
-using System.Timers;
+using System.Runtime.InteropServices;
+using System.Threading;
 
-namespace Amplitude.Helpers
+namespace Amplitude.Helpers;
+
+public sealed class MSoundEngine : ISoundEngine
 {
-    class MSoundEngine : ISoundEngine
+    public const int SAMPLE_RATE = 48000;
+    private readonly Lazy<ConfigManager> configManager;
+    private readonly Lazy<WindowManager> windowManager;
+    private readonly object bass_lock = new();
+    private readonly Dictionary<int, int> routes = [];
+    private readonly HashSet<int> initializedDevices = [];
+    private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(40) };
+    private readonly RecordProcedure recordProcedure;
+    private readonly float[] recordBuffer = new float[48000];
+    private Config? config;
+    private int discordBus, soundsSub, monitorBus, micPush, recording;
+    private int discordDevice = -2, monitorDevice = -2;
+    private bool recordInitialized, disposed, pluginsLoaded;
+    private volatile float micPeak;
+    private MixerLevels lastLevels;
+    private readonly Dictionary<string, int> inputs = [];
+    public ObservableCollection<PlayingClip> CurrentlyPlaying { get; } = [];
+    public ObservableCollection<SoundClip> Queued { get; } = [];
+    public List<string> OutputDeviceListWithoutGlobal { get; private set; } = [ISoundEngine.DEFAULT_DEVICE_NAME];
+    public List<string> OutputDeviceListWithGlobal => [ISoundEngine.GLOBAL_DEFAULT_DEVICE_NAME, .. OutputDeviceListWithoutGlobal];
+    public List<string> InputDeviceList { get; private set; } = [ISoundEngine.DEFAULT_DEVICE_NAME];
+    public bool IsBlackHoleInstalled => OutputDeviceListWithoutGlobal.Any(IsBlackHole);
+    public DiscordRouteStatus DiscordStatus { get; private set; }
+    public string? MicError { get; private set; }
+    public bool MicActive => recording != 0;
+    public bool MonitorActive => monitorBus != 0;
+    public event PropertyChangedEventHandler? PropertyChanged;
+    private void Notify(string name) => PropertyChanged?.Invoke(this, new(name));
+
+    public MSoundEngine(Lazy<ConfigManager> configManager, Lazy<WindowManager> windowManager)
     {
-        private readonly Lazy<ConfigManager> _configManager;
-        private readonly Lazy<WindowManager> _windowManager;
+        this.configManager = configManager;
+        this.windowManager = windowManager;
+        recordProcedure = RecordData;
+        timer.Tick += Tick;
+        timer.Start();
+    }
 
-        private ConfigManager ConfigManager => _configManager.Value;
-        private WindowManager WindowManager => _windowManager.Value;
+    private static bool IsBlackHole(string name) => name.Contains("BlackHole", StringComparison.OrdinalIgnoreCase);
+    private void OnUI(Action action)
+    {
+        if (Dispatcher.UIThread.CheckAccess()) action();
+        else Dispatcher.UIThread.Post(() => { if (!disposed) action(); });
+    }
 
-        private readonly object currentlyPlayingLock = new();
-        private ObservableCollection<PlayingClip> _currentlyPlaying = [];
-        public ObservableCollection<PlayingClip> CurrentlyPlaying => _currentlyPlaying;
-
-        private readonly object queueLock = new();
-        private ObservableCollection<SoundClip> _queued = [];
-        public ObservableCollection<SoundClip> Queued => _queued;
-
-        private readonly object streamsToFreeLock = new();
-        private Dictionary<int, StreamToFree> _streamsToFree = [];
-
-
-        private const long TIMER_MS = 100;
-        private const long TIMER_SLACK = 50;
-        private readonly Timer timer = new(TIMER_MS)
+    public void RefreshDevices() => OnUI(() =>
+    {
+        lock (bass_lock)
         {
-            AutoReset = true,
-        };
-
-        private void RefreshPlaybackProgressAndCheckQueue(object? sender, ElapsedEventArgs e)
-        {
-            foreach (var track in CurrentlyPlaying.ToArray())
+            var names = new List<string> { ISoundEngine.DEFAULT_DEVICE_NAME };
+            for (int i = 1; Bass.GetDeviceInfo(i, out DeviceInfo info); i++)
             {
-                track.CurrentPos += TIMER_MS * 0.001d;
-
-                if (track.LoopClip)
+                if (!info.IsEnabled) continue;
+                names.Add(info.Name);
+            }
+            OutputDeviceListWithoutGlobal = names;
+            inputs.Clear();
+            for (int i = 0; Bass.RecordGetDeviceInfo(i, out DeviceInfo info); i++)
+                if (info.IsEnabled) inputs.TryAdd(info.Name, i);
+            InputDeviceList = [ISoundEngine.DEFAULT_DEVICE_NAME, .. inputs.Keys];
+            if (config == null)
+            {
+                configManager.Value.PropertyChanged += ConfigReplaced;
+                SubscribeConfig();
+            }
+            if (string.IsNullOrEmpty(config!.DiscordOutputDevice))
+            {
+                var blackHole = names.Where(IsBlackHole).OrderByDescending(n => n.Contains("2ch", StringComparison.OrdinalIgnoreCase)).FirstOrDefault();
+                if (blackHole != null)
                 {
-                    if (track.ProgressPct == 1)
-                    {
-                        track.CurrentPos = 0;
-                        Bass.ChannelPlay(track.BassStreamId, true);
-                    }
-                }
-                // might be off by 50ms, but oh well
-                else if (track.CurrentPos + (TIMER_SLACK * 0.001d) >= track.Length - (track.FadeOutMilis * 0.001d))
-                {
-                    var timeRemainingMilis = 1000 * (track.Length - track.CurrentPos - (TIMER_SLACK * 0.001d));
-                    var fadeOutDuration = timeRemainingMilis < track.FadeOutMilis ? timeRemainingMilis : track.FadeOutMilis;
-                    StopPlaying(track.BassStreamId, track.RemainingMilis, track.FadeOutMilis);
+                    config.DiscordOutputDevice = blackHole;
+                    configManager.Value.SaveAndOverwriteConfig(config);
                 }
             }
-            lock (queueLock)
-            {
-                if (!CurrentlyPlaying.Any() && Queued.Any())
-                {
-                    var clip = Queued[0];
-                    Play(clip, true);
-                    Queued.RemoveAt(0);
-                }
-            }
-            lock (streamsToFreeLock)
-            {
-                var timeNow = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-                var streamsToFreeAndRemove = _streamsToFree.Values.Where(it => timeNow >= it.freeAtUnixTime).ToArray();
-                foreach (StreamToFree stream in streamsToFreeAndRemove)
-                {
-                    StopPlaying(stream.bassStreamId, 0, 0);
-                    _streamsToFree.Remove(stream.bassStreamId);
-                }
-            }
+            RebuildDiscord();
+            RebuildMonitor();
         }
+        Notify(nameof(OutputDeviceListWithoutGlobal));
+        Notify(nameof(OutputDeviceListWithGlobal));
+        Notify(nameof(InputDeviceList));
+        Notify(nameof(IsBlackHoleInstalled));
+    });
 
-        public const int SAMPLE_RATE = 44100;
-
-        private readonly object bass_lock = new();
-
-
-        public List<string> OutputDeviceListWithoutGlobal
+    private void ConfigReplaced(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(ConfigManager.Config) || ReferenceEquals(config, configManager.Value.Config)) return;
+        OnUI(() =>
         {
-            get
-            {
-                var all = OutputDeviceListWithGlobal.ToList();
-                all.RemoveAt(0);
-                return all;
-            }
-        }
-
-        public List<string> OutputDeviceListWithGlobal
-        {
-            get
-            {
-                List<string> devices = [];
-                // Index 0 is "No Sound", so skip
-                for (int dev = 1; Bass.GetDeviceInfo(dev, out DeviceInfo info); dev++)
-                {
-                    devices.Add(info.Name);
-                }
-                return devices;
-            }
-        }
-
-        private int? GetOutputPlayerByName(string playerDeviceName)
-        {
-            if (playerDeviceName == ISoundEngine.GLOBAL_DEFAULT_DEVICE_NAME)
-            {
-                playerDeviceName = ISoundEngine.DEFAULT_DEVICE_NAME;
-            }
-
-            if (playerDeviceName == ISoundEngine.DEFAULT_DEVICE_NAME || playerDeviceName == "System default")
-            {
-                return 1;
-            }
-
-            if (OutputDeviceListWithoutGlobal.Contains(playerDeviceName))
-            {
-                for (int n = 0; n < Bass.DeviceCount; n++)
-                {
-                    var info = Bass.GetDeviceInfo(n);
-                    if (playerDeviceName == info.Name)
-                    {
-                        return n;
-                    }
-                }
-            }
-            return null;
-        }
-
-        public MSoundEngine(Lazy<ConfigManager> configManager, Lazy<WindowManager> windowManager)
-        {
-            _configManager = configManager;
-            _windowManager = windowManager;
-            timer.Elapsed += RefreshPlaybackProgressAndCheckQueue;
-            timer.Start();
-        }
-
-        public void AddToQueue(SoundClip source)
-        {
-            lock (queueLock)
-            {
-                Queued.Add(source.ShallowCopy());
-            }
-        }
-
-        private void StopAndRemoveFromQueue(string id)
-        {
-            lock (queueLock)
-            {
-                foreach (var clip in Queued.Where(clip => clip.Id == id).ToArray())
-                {
-                    Queued.Remove(clip);
-                }
-            }
-            foreach (var clip in CurrentlyPlaying.Where(clip => clip.SoundClipId == id).ToArray())
-            {
-                StopPlaying(clip.BassStreamId, clip.RemainingMilis, clip.FadeOutMilis);
-            }
-        }
-
-        private bool ClipPlayingOrQueued(string id)
-        {
-            lock (queueLock)
-            {
-                if (Queued.Any(clip => clip.Id == id))
-                {
-                    return true;
-                }
-            }
-            lock (currentlyPlayingLock)
-            {
-                if (CurrentlyPlaying.Any(clip => clip.SoundClipId == id))
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        public void Play(SoundClip source, bool fromQueue = false)
-        {
-            var tempId = source.Id ?? source.AudioFilePath;
-            if (!fromQueue && ConfigManager.Config.StopAudioOnRepeatTrigger && ClipPlayingOrQueued(tempId))
-            {
-                StopAndRemoveFromQueue(tempId);
-                return;
-            }
-
-            if (!BrowseIO.ValidAudioFile(source.AudioFilePath, true, source))
-            {
-                return;
-            }
-
-            foreach (OutputSettings settings in source.OutputSettingsFromProfile)
-            {
-                Play(source.AudioFilePath, settings.Volume, source.Volume, settings.DeviceName, source.LoopClip, tempId, settings.FadeOutMilis, source.Name);
-            }
-        }
-
-        private void Play(string fileName, int volume, int volumeMultiplier, string playerDeviceName, bool loopClip, string soundClipId, int fadeOutMilis, string? name = null)
-        {
-            double vol = (volume / 100.0) * (volumeMultiplier / 100.0);
-
-            int? devId = GetOutputPlayerByName(playerDeviceName);
-
-            if (!devId.HasValue)
-            {
-                WindowManager.ShowErrorString(string.Format(Localization.Localizer.Instance["MissingDeviceString"], playerDeviceName));
-                return;
-            }
-
-            bool streamError = false;
-            bool bassError = false;
-
             lock (bass_lock)
             {
-                // Init device
-                if (Bass.Init(devId.Value, SAMPLE_RATE) || Bass.LastError == Errors.Already)
-                {
-                    Bass.CurrentDevice = devId.Value;
-                    int mixer = BassMix.CreateMixerStream(SAMPLE_RATE, 2, BassFlags.Default);
-                    int stream = Bass.CreateStream(fileName);
-
-                    Bass.ChannelSetAttribute(stream, ChannelAttribute.Volume, vol);
-                    BassMix.MixerAddChannel(mixer, stream, BassFlags.AutoFree | BassFlags.MixerChanDownMix);
-                    Bass.ChannelPlay(mixer);
-
-                    if (stream != 0)
-                    {
-                        // Track active streams so they can be stopped
-                        try
-                        {
-                            var len = Bass.ChannelGetLength(stream, PositionFlags.Bytes);
-                            double length = Bass.ChannelBytes2Seconds(stream, len);
-                            PlayingClip track = new(
-                                string.IsNullOrEmpty(name) ? Path.GetFileNameWithoutExtension(fileName) ?? "" : name,
-                                soundClipId,
-                                playerDeviceName,
-                                stream,
-                                length,
-                                loopClip,
-                                fadeOutMilis
-                                );
-
-                            lock (currentlyPlayingLock)
-                            {
-                                CurrentlyPlaying.Add(track);
-                            }
-                            Bass.ChannelPlay(stream, false);
-                        }
-                        catch (Exception)
-                        {
-                            WindowManager.ShowErrorString(string.Format(Localization.Localizer.Instance["FileBadFormatString"], fileName));
-                        }
-                    }
-                    else
-                    {
-                        streamError = true;
-                    }
-                }
-                else
-                {
-                    bassError = true;
-                }
+                SubscribeConfig();
+                RebuildDiscord();
+                RebuildMonitor();
             }
-            if (streamError)
-            {
-                WindowManager.ShowErrorString($"Stream error: {Bass.LastError}");
-            }
-            if (bassError)
-            {
-                WindowManager.ShowErrorString($"ManagedBass error: {Bass.LastError}");
-            }
-        }
+        });
+    }
 
-        public void CheckDeviceExistsAndGenerateErrors(OutputProfile profile)
+    private void SubscribeConfig()
+    {
+        if (config != null) config.PropertyChanged -= ConfigChanged;
+        config = configManager.Value.Config;
+        config.PropertyChanged += ConfigChanged;
+    }
+
+    private void ConfigChanged(object? sender, PropertyChangedEventArgs e) => OnUI(() =>
+    {
+        lock (bass_lock)
         {
-            foreach (OutputSettings settings in profile.OutputSettings)
+            switch (e.PropertyName)
             {
-                if (GetOutputPlayerByName(settings.DeviceName) == null)
-                {
-                    if (profile != null)
-                    {
-                        WindowManager.ShowErrorOutputProfile(profile, ErrorListViewModel.OutputProfileErrorType.MISSING_DEVICE, settings.DeviceName);
-                    }
-                }
+                case nameof(Config.DiscordOutputDevice): RebuildDiscord(); RebuildMonitor(); break;
+                case nameof(Config.MonitorOutputDevice):
+                case nameof(Config.MonitorEnabled): RebuildMonitor(); break;
+                case nameof(Config.MicInputDevice):
+                case nameof(Config.MicEnabled): StopMic(); StartMic(); break;
             }
+            ApplyGains();
         }
+    });
 
-        public void Reset()
+    private int? ResolveOutput(string name)
+    {
+        if (name == ISoundEngine.DEFAULT_DEVICE_NAME || name == ISoundEngine.GLOBAL_DEFAULT_DEVICE_NAME || name == "System default")
         {
-            lock (queueLock)
-            {
-                Queued.Clear();
-            }
-            foreach (var stream in CurrentlyPlaying.ToArray())
-            {
-                var timeRemainingMilis = stream.RemainingMilis;
-                var fadeOutDuration = timeRemainingMilis < stream.FadeOutMilis ? timeRemainingMilis : stream.FadeOutMilis;
-                StopPlaying(stream.BassStreamId, timeRemainingMilis, (int)fadeOutDuration);
-            }
+            for (int i = 1; Bass.GetDeviceInfo(i, out DeviceInfo info); i++)
+                if (info.IsEnabled && info.IsDefault) return i;
+            return null;
         }
+        for (int i = 1; Bass.GetDeviceInfo(i, out DeviceInfo info); i++)
+            if (info.IsEnabled && info.Name == name) return i;
+        return null;
+    }
 
-        public void StopPlaying(int handle, double remainingMilis, int fadeOutMilis, bool stopped = false)
+    private int CreateBus(int device)
+    {
+        if (!Bass.Init(device, SAMPLE_RATE) && Bass.LastError != Errors.Already) return 0;
+        initializedDevices.Add(device);
+        if (!pluginsLoaded)
         {
-            if (fadeOutMilis == 0 || stopped)
-            {
-                Bass.StreamFree(handle);
-                lock (currentlyPlayingLock)
+#if Windows
+            string[] plugins = ["bassflac.dll", "bassopus.dll", "bass_aac.dll", "bassalac.dll"];
+#elif MacOS
+            string[] plugins = ["libbassflac.dylib", "libbassopus.dylib"];
+#else
+            string[] plugins = ["libbassflac.so", "libbassopus.so"];
+#endif
+            foreach (string plugin in plugins) Bass.PluginLoad(System.IO.Path.Combine(AppContext.BaseDirectory, plugin));
+            pluginsLoaded = true;
+        }
+        Bass.CurrentDevice = device;
+        Bass.PlaybackBufferLength = 70;
+        int bus = BassMix.CreateMixerStream(SAMPLE_RATE, 2, BassFlags.Float | BassFlags.MixerNonStop);
+        if (bus != 0)
+        {
+            Bass.ChannelSetAttribute(bus, ChannelAttribute.Buffer, 0);
+            Bass.ChannelPlay(bus);
+        }
+        return bus;
+    }
+
+    private void FreeRoute(int bus)
+    {
+        if (bus == 0) return;
+        foreach (var clip in CurrentlyPlaying)
+            foreach (int handle in clip.Handles.ToArray())
+                if (routes.TryGetValue(handle, out int target) && target == bus)
                 {
-                    PlayingClip? track = CurrentlyPlaying.FirstOrDefault(c => c.BassStreamId == handle);
-                    if (track != null)
-                    {
-                        CurrentlyPlaying.Remove(track);
-                    }
+                    Bass.StreamFree(handle);
+                    routes.Remove(handle);
+                    clip.Handles.Remove(handle);
                 }
+    }
+
+    private void RebuildDiscord()
+    {
+        StopMic();
+        FreeRoute(soundsSub);
+        if (soundsSub != 0) Bass.StreamFree(soundsSub);
+        if (discordBus != 0) Bass.StreamFree(discordBus);
+        soundsSub = discordBus = 0;
+        discordDevice = -2;
+        var device = ResolveOutput(config!.DiscordOutputDevice);
+        DiscordStatus = string.IsNullOrEmpty(config.DiscordOutputDevice) ? DiscordRouteStatus.NotConfigured : DiscordRouteStatus.DeviceMissing;
+        if (!string.IsNullOrEmpty(config.DiscordOutputDevice) && device.HasValue)
+        {
+            discordDevice = device.Value;
+            discordBus = CreateBus(discordDevice);
+            if (discordBus != 0)
+            {
+                soundsSub = BassMix.CreateMixerStream(SAMPLE_RATE, 2, BassFlags.Decode | BassFlags.Float | BassFlags.MixerNonStop);
+                if (soundsSub != 0 && BassMix.MixerAddChannel(discordBus, soundsSub, BassFlags.MixerChanBuffer))
+                    DiscordStatus = DiscordRouteStatus.Active;
+                else windowManager.Value.ShowErrorString($"Could not create Discord sound bus: {Bass.LastError}");
             }
+            else windowManager.Value.ShowErrorString($"Could not open Discord output: {Bass.LastError}");
+        }
+        foreach (var clip in CurrentlyPlaying) AddRoute(clip, soundsSub);
+        StartMic();
+        ApplyGains();
+        Notify(nameof(DiscordStatus));
+    }
+
+    private void RebuildMonitor()
+    {
+        FreeRoute(monitorBus);
+        if (monitorBus != 0) Bass.StreamFree(monitorBus);
+        monitorBus = 0;
+        monitorDevice = -2;
+        var device = ResolveOutput(config!.MonitorOutputDevice);
+        if (config.MonitorEnabled && device.HasValue && (discordBus == 0 || device.Value != discordDevice))
+        {
+            monitorDevice = device.Value;
+            monitorBus = CreateBus(monitorDevice);
+            if (monitorBus == 0) windowManager.Value.ShowErrorString($"Could not open monitor output: {Bass.LastError}");
+        }
+        foreach (var clip in CurrentlyPlaying) AddRoute(clip, monitorBus);
+        ApplyGains();
+        Notify(nameof(MonitorActive));
+    }
+
+    private void ApplyGains()
+    {
+        if (config == null) return;
+        if (discordBus != 0) Bass.ChannelSetAttribute(discordBus, ChannelAttribute.Volume, config.MasterMuted ? 0 : config.MasterVolume / 100d);
+        if (soundsSub != 0) Bass.ChannelSetAttribute(soundsSub, ChannelAttribute.Volume, config.SoundsToDiscordMuted ? 0 : config.SoundsToDiscordVolume / 100d);
+        if (micPush != 0) Bass.ChannelSetAttribute(micPush, ChannelAttribute.Volume, config.MicMuted ? 0 : config.MicVolume / 100d);
+        if (monitorBus != 0) Bass.ChannelSetAttribute(monitorBus, ChannelAttribute.Volume, config.MonitorMuted ? 0 : config.MonitorVolume / 100d);
+    }
+
+    private void StartMic()
+    {
+        MicError = null;
+        if (config!.MicEnabled && discordBus != 0)
+        {
+            int device = -1;
+            if (!string.IsNullOrEmpty(config.MicInputDevice) && config.MicInputDevice != ISoundEngine.DEFAULT_DEVICE_NAME && !inputs.TryGetValue(config.MicInputDevice, out device))
+                MicError = "Microphone device not found. Choose another input.";
             else
             {
-                int remainingFadeOut = (int)(remainingMilis < fadeOutMilis ? remainingMilis : fadeOutMilis);
-                Bass.ChannelSlideAttribute(handle, ChannelAttribute.Volume, 0, remainingFadeOut);
-                _streamsToFree.Add(handle, new StreamToFree(handle, DateTimeOffset.Now.ToUnixTimeMilliseconds() + remainingFadeOut));
+                Bass.CurrentDevice = discordDevice;
+                micPush = Bass.CreateStream(SAMPLE_RATE, 2, BassFlags.Decode | BassFlags.Float, StreamProcedureType.Push);
+                if (micPush != 0 && BassMix.MixerAddChannel(discordBus, micPush, BassFlags.MixerChanBuffer))
+                {
+                    recordInitialized = Bass.RecordInit(device);
+                    if (recordInitialized)
+                        recording = Bass.RecordStart(SAMPLE_RATE, 2, BassFlags.Float, 10, recordProcedure, IntPtr.Zero);
+                }
+                if (recording == 0)
+                {
+                    StopMic();
+                    MicError = "Microphone access was denied or the input could not be opened. Allow it in System Settings → Privacy & Security → Microphone, then check the input device.";
+                }
             }
         }
+        ApplyGains();
+        Notify(nameof(MicError));
+        Notify(nameof(MicActive));
+    }
 
-        public void RemoveFromQueue(SoundClip clip)
+    private void StopMic()
+    {
+        // Callback uses TryEnter, so RecordFree cannot deadlock waiting for it.
+        if (recording != 0) Bass.ChannelStop(recording);
+        recording = 0;
+        if (recordInitialized) Bass.RecordFree();
+        recordInitialized = false;
+        if (micPush != 0) Bass.StreamFree(micPush);
+        micPush = 0;
+        micPeak = 0;
+    }
+
+    private bool RecordData(int handle, IntPtr buffer, int length, IntPtr user)
+    {
+        if (!Monitor.TryEnter(bass_lock)) return true;
+        try
         {
-            lock (queueLock)
+            if (micPush == 0 || disposed) return true;
+            float peak = 0;
+            int count = length / sizeof(float);
+            for (int offset = 0; offset < count;)
             {
-                Queued.Remove(clip);
+                int n = Math.Min(recordBuffer.Length, count - offset);
+                Marshal.Copy(IntPtr.Add(buffer, offset * sizeof(float)), recordBuffer, 0, n);
+                peak = Math.Max(peak, ProcessMicSamples(recordBuffer.AsSpan(0, n), config!.MicChannelMode));
+                // Bound latency if the output is interrupted.
+                if (Bass.StreamPutData(micPush, IntPtr.Zero, 0) < SAMPLE_RATE * 2 * sizeof(float) / 4)
+                    Bass.StreamPutData(micPush, recordBuffer, n * sizeof(float));
+                offset += n;
             }
+            micPeak = Math.Clamp(peak, 0, 1);
+            return true;
         }
+        finally { Monitor.Exit(bass_lock); }
+    }
 
-        public void Dispose()
+    internal static float ProcessMicSamples(Span<float> samples, int mode)
+    {
+        float peak = 0;
+        for (int i = 0; i + 1 < samples.Length; i += 2)
         {
-            timer.Stop();
-            timer.Elapsed -= RefreshPlaybackProgressAndCheckQueue;
-            Reset();
-            Bass.Free();
+            if (mode == 0) samples[i + 1] = samples[i];
+            else if (mode == 1) samples[i] = samples[i + 1];
+            peak = Math.Max(peak, Math.Max(Math.Abs(samples[i]), Math.Abs(samples[i + 1])));
         }
+        return Math.Clamp(peak, 0, 1);
+    }
 
-        private class StreamToFree
+    private void AddRoute(PlayingClip playing, int bus)
+    {
+        if (bus == 0 || playing.FreeAt != 0) return;
+        Bass.CurrentDevice = bus == monitorBus ? monitorDevice : discordDevice;
+        int handle = Bass.CreateStream(playing.Source.AudioFilePath, 0, 0, BassFlags.Decode | BassFlags.Float | (playing.LoopClip ? BassFlags.Loop : 0));
+        if (handle == 0) { windowManager.Value.ShowErrorString($"Could not decode {playing.Name}: {Bass.LastError}"); return; }
+        if (playing.CurrentPos > 0) Bass.ChannelSetPosition(handle, Bass.ChannelSeconds2Bytes(handle, playing.CurrentPos));
+        Bass.ChannelSetAttribute(handle, ChannelAttribute.Volume, playing.ClipGain * playing.Volume / 100d);
+        if (!BassMix.MixerAddChannel(bus, handle, BassFlags.MixerChanDownMix | BassFlags.MixerChanBuffer))
         {
-            public int bassStreamId;
-            public long freeAtUnixTime;
+            Bass.StreamFree(handle);
+            windowManager.Value.ShowErrorString($"Could not route {playing.Name}: {Bass.LastError}");
+            return;
+        }
+        playing.Handles.Add(handle);
+        routes[handle] = bus;
+    }
 
-            public StreamToFree(int bassStreamId, long freeAtUnixTime)
+    public void Play(SoundClip source, bool fromQueue = false) => OnUI(() =>
+    {
+        string id = source.Id ?? source.AudioFilePath;
+        if (!fromQueue && configManager.Value.Config.StopAudioOnRepeatTrigger &&
+            (CurrentlyPlaying.Any(c => c.SoundClipId == id) || Queued.Any(c => c.Id == id)))
+        {
+            foreach (var clip in CurrentlyPlaying.Where(c => c.SoundClipId == id).ToArray()) clip.StopPlayback();
+            foreach (var clip in Queued.Where(c => c.Id == id).ToArray()) Queued.Remove(clip);
+            return;
+        }
+        if (!BrowseIO.ValidAudioFile(source.AudioFilePath, true, source)) return;
+        lock (bass_lock)
+        {
+            if (config == null) RefreshDevices();
+            var playing = new PlayingClip(source.Name, id, "Discord / monitor", 0, 1, source.LoopClip,
+                80)
+            { Source = source.ShallowCopy(), Color = PadColors.Resolve(source.Color, id), ClipGain = Math.Clamp(source.Volume, 0, 200) / 100d };
+            AddRoute(playing, soundsSub);
+            AddRoute(playing, monitorBus);
+            if (playing.Handles.Count == 0) return;
+            int handle = playing.Handles[0];
+            playing.Length = Bass.ChannelBytes2Seconds(handle, Bass.ChannelGetLength(handle));
+            if (playing.Length <= 0) { foreach (int h in playing.Handles) { Bass.StreamFree(h); routes.Remove(h); } return; }
+            CurrentlyPlaying.Add(playing);
+        }
+    });
+
+    private void Tick(object? sender, EventArgs e)
+    {
+        lock (bass_lock)
+        {
+            foreach (var clip in CurrentlyPlaying.ToArray())
             {
-                this.bassStreamId = bassStreamId;
-                this.freeAtUnixTime = freeAtUnixTime;
+                if (clip.FreeAt != 0)
+                {
+                    if (Environment.TickCount64 >= clip.FreeAt) FreeClip(clip);
+                    continue;
+                }
+                if (clip.Handles.Count == 0) { FreeClip(clip); continue; }
+                int handle = clip.Handles[0];
+                long position = BassMix.ChannelGetPosition(handle);
+                if (position >= 0) clip.CurrentPos = Bass.ChannelBytes2Seconds(handle, position);
+                if (!clip.LoopClip && (clip.CurrentPos >= clip.Length - .005 || Bass.ChannelIsActive(handle) == PlaybackState.Stopped))
+                {
+                    clip.CurrentPos = clip.Length;
+                    FreeClip(clip);
+                }
+                else if (!clip.LoopClip && clip.FadeOutMilis > 0 && clip.RemainingMilis <= clip.FadeOutMilis)
+                    StopPlaying(handle, clip.RemainingMilis, clip.FadeOutMilis);
             }
+            if (CurrentlyPlaying.Count == 0 && Queued.Count > 0)
+            {
+                var next = Queued[0];
+                Queued.RemoveAt(0);
+                Play(next, true);
+            }
+        }
+    }
+
+    private void FreeClip(PlayingClip clip)
+    {
+        foreach (int handle in clip.Handles) { Bass.StreamFree(handle); routes.Remove(handle); }
+        clip.Handles.Clear();
+        CurrentlyPlaying.Remove(clip);
+    }
+    public void SetPlayingVolume(PlayingClip clip)
+    {
+        lock (bass_lock)
+            if (clip.FreeAt == 0)
+                foreach (int h in clip.Handles) Bass.ChannelSetAttribute(h, ChannelAttribute.Volume, clip.ClipGain * clip.Volume / 100d);
+    }
+    public void StopPlaying(int handle, double remainingMilis, int fadeOutMilis = 0, bool stopped = false) => OnUI(() =>
+    {
+        lock (bass_lock)
+        {
+            var clip = CurrentlyPlaying.FirstOrDefault(c => c.Handles.Contains(handle));
+            if (clip == null) return;
+            int duration = (int)Math.Max(0, Math.Min(remainingMilis, fadeOutMilis));
+            if (duration == 0 || stopped) FreeClip(clip);
+            else if (clip.FreeAt == 0)
+            {
+                foreach (int h in clip.Handles) Bass.ChannelSlideAttribute(h, ChannelAttribute.Volume, 0, duration);
+                clip.FreeAt = Environment.TickCount64 + duration;
+            }
+        }
+    });
+    public void AddToQueue(SoundClip source) => OnUI(() => Queued.Add(source.ShallowCopy()));
+    public void RemoveFromQueue(SoundClip clip) => OnUI(() => Queued.Remove(clip));
+    public void Reset() => OnUI(() =>
+    {
+        Queued.Clear();
+        foreach (var clip in CurrentlyPlaying.ToArray()) clip.StopPlayback();
+    });
+    public void CheckDeviceExistsAndGenerateErrors(OutputProfile profile) { } // Legacy profiles no longer route playback.
+
+    private static float Peak(int packed) => packed == -1 ? 0 : Math.Clamp(Math.Max(packed & 65535, (packed >> 16) & 65535) / 32768f, 0, 1);
+    public MixerLevels GetLevels()
+    {
+        if (!Monitor.TryEnter(bass_lock)) return lastLevels;
+        try
+        {
+            lastLevels = new(micPeak, soundsSub == 0 ? 0 : Peak(BassMix.ChannelGetLevel(soundsSub)),
+                discordBus == 0 ? 0 : Peak(Bass.ChannelGetLevel(discordBus)), monitorBus == 0 ? 0 : Peak(Bass.ChannelGetLevel(monitorBus)));
+            return lastLevels;
+        }
+        finally { Monitor.Exit(bass_lock); }
+    }
+
+    public void Dispose()
+    {
+        timer.Stop();
+        timer.Tick -= Tick;
+        lock (bass_lock)
+        {
+            disposed = true;
+            if (config != null)
+            {
+                config.PropertyChanged -= ConfigChanged;
+                configManager.Value.PropertyChanged -= ConfigReplaced;
+            }
+            StopMic();
+            foreach (var clip in CurrentlyPlaying.ToArray()) FreeClip(clip);
+            Queued.Clear();
+            if (soundsSub != 0) Bass.StreamFree(soundsSub);
+            if (discordBus != 0) Bass.StreamFree(discordBus);
+            if (monitorBus != 0) Bass.StreamFree(monitorBus);
+            if (pluginsLoaded) Bass.PluginFree(0);
+            foreach (int device in initializedDevices) { Bass.CurrentDevice = device; Bass.Free(); }
         }
     }
 }

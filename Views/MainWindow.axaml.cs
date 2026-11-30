@@ -21,77 +21,62 @@
 
 using Amplitude.Helpers;
 using Amplitude.ViewModels;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.VisualTree;
 using Splat;
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
+using System;
 
-namespace Amplitude.Views
+namespace Amplitude.Views;
+
+public partial class MainWindow : Window
 {
-    public partial class MainWindow : Window, INotifyPropertyChanged
+    public const string WindowId = "main";
+    public (double height, double width) WindowSize = (740, 1120);
+    public MainWindow()
     {
-        public const string WindowId = "main";
-
-        private (double width, double height) _gridSize;
-        public (double width, double height) GridSize
+        InitializeComponent();
+#if MacOS
+        ExtendClientAreaToDecorationsHint = true;
+        ExtendClientAreaTitleBarHeightHint = 52;
+#endif
+        Opened += (_, _) => (DataContext as MainWindowViewModel)?.OnOpened();
+        PropertyChanged += WindowPropertyChanged;
+        PositionChanged += (_, _) => Locator.Current.GetService<WindowManager>()!.WindowSizesOrPositionsChanged();
+    }
+    private void WindowPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == IsVisibleProperty && DataContext is MainWindowViewModel vm) vm.WindowVisible = IsVisible;
+        if (e.Property == BoundsProperty)
         {
-            get => _gridSize;
-            set
-            {
-                if (value != _gridSize)
-                {
-                    _gridSize = value;
-                    OnPropertyChanged();
-                }
-            }
-        }
-
-        public (double height, double width) WindowSize = (0, 0);
-        public (int x, int y) WindowPosition = (0, 0);
-
-        public MainWindow()
-        {
-            InitializeComponent();
-            PositionChanged += MainWindow_PositionChanged;
-            EffectiveViewportChanged += MainWindow_EffectiveViewportChanged;
-
-            WindowSize = (Height, Width);
-            WindowPosition = (Position.X, Position.Y);
-        }
-
-        private void MainWindow_EffectiveViewportChanged(object? sender, Avalonia.Layout.EffectiveViewportChangedEventArgs e)
-        {
-            GridSize = (scrl_GridScroll.Bounds.Width, scrl_GridScroll.Bounds.Height);
-            WindowSize = (Height, Width);
+            WindowSize = (Bounds.Height, Bounds.Width);
             Locator.Current.GetService<WindowManager>()!.WindowSizesOrPositionsChanged();
         }
-
-        private void MainWindow_PositionChanged(object? sender, PixelPointEventArgs e)
+    }
+    private void TitleBarPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        if (e.Source is Visual visual)
         {
-            WindowPosition = (e.Point.X, e.Point.Y);
-            var context = ((MainWindowViewModel?)DataContext);
-            if (context != null)
-            {
-                context.WindowPosition = WindowPosition;
-            }
-            Locator.Current.GetService<WindowManager>()!.WindowSizesOrPositionsChanged();
+            foreach (var ancestor in visual.GetSelfAndVisualAncestors())
+                if (ancestor is Button or ToggleButton or TextBox or ComboBox) return;
         }
-
-        protected override void OnClosing(WindowClosingEventArgs e)
+        BeginMoveDrag(e);
+    }
+    private void WindowKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && DataContext is MainWindowViewModel vm && !vm.RecordingHotkey)
         {
-            PositionChanged -= MainWindow_PositionChanged;
-            EffectiveViewportChanged -= MainWindow_EffectiveViewportChanged;
-            Locator.Current.GetService<ISoundEngine>()!.Dispose();
-            Locator.Current.GetService<IKeyboardHook>()!.Dispose();
-            ((MainWindowViewModel?)DataContext)?.Dispose();
-            base.OnClosing(e);
+            vm.CloseOverlay(); e.Handled = true;
         }
-
-
-        public new event PropertyChangedEventHandler? PropertyChanged;
-        protected virtual void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-        {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-        }
+    }
+    protected override void OnClosed(EventArgs e)
+    {
+        (DataContext as MainWindowViewModel)?.Dispose();
+        Locator.Current.GetService<ISoundEngine>()!.Dispose();
+        Locator.Current.GetService<IKeyboardHook>()!.Dispose();
+        base.OnClosed(e);
     }
 }

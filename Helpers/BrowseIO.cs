@@ -1,4 +1,4 @@
-﻿/*
+/*
     AmplitudeSoundboard
     Copyright (C) 2021-2026 dan0v
     https://git.dan0v.com/AmplitudeSoundboard
@@ -37,7 +37,7 @@ namespace Amplitude.Helpers
             IMAGE
         }
 
-        private static readonly string[] AudioFileExtensions = ["aac", "aiff", "alac", "flac", "m4a", "mp3", "mp4", "ogg", "opus", "wav"];
+        public static readonly string[] AudioFileExtensions = ["aac", "aiff", "alac", "flac", "m4a", "mp3", "mp4", "ogg", "opus", "wav"];
         private static readonly string[] ImageFileExtensions = ["png", "jpg", "jpeg", "gif", "bmp"];
 
         private static FilePickerFileType AudioFileTypesFilter => new("Audio file")

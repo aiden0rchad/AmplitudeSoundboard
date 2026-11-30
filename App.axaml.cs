@@ -102,8 +102,11 @@ namespace AmplitudeSoundboard
                 // Trigger UI redraw
                 Locator.Current.GetService<ConfigManager>()!.OnPropertyChanged(nameof(ConfigManager.Config));
 
+                Locator.Current.GetService<ISoundEngine>()!.RefreshDevices();
+                Locator.Current.GetService<SoundClipManager>()!.SynchronizeBoardOrder();
+
                 // Start the global keyboard hook now that the config is loaded
-                Locator.Current.GetService<IKeyboardHook>()!.StartHotkeys();
+                Locator.Current.GetService<IKeyboardHook>()!.StartHotkeys(false);
 #if !DEBUG
 #if Windows
                 Task.Run(CleanupOldFiles);

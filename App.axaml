@@ -23,18 +23,14 @@
              xmlns:local="using:Amplitude"
              x:Class="AmplitudeSoundboard.App"
              xmlns:vm="using:AmplitudeSoundboard"
-             x:DataType="vm:App">
+             x:DataType="vm:App" RequestedThemeVariant="Dark">
     <Application.DataTemplates>
         <local:ViewLocator/>
     </Application.DataTemplates>
 
     <Application.Styles>
-      <FluentTheme>
-        <FluentTheme.Palettes>
-          <ColorPaletteResources x:Key="Light" Accent="{Binding ThemeManager.Theme.AccentColor}" AltHigh="White" AltLow="White" AltMedium="White" AltMediumHigh="White" BaseHigh="Black" ChromeBlackHigh="Black" ChromeBlackLow="#fff0813a" ChromeBlackMediumLow="#ffad4617" ChromeWhite="White"/>
-          <ColorPaletteResources x:Key="Dark" Accent="{Binding ThemeManager.Theme.AccentColor}" AltHigh="Black" AltLow="Black" AltMedium="Black" AltMediumHigh="Black" BaseHigh="White" ChromeBlackHigh="Black" ChromeBlackLow="#ffffceac" ChromeBlackMediumLow="Black" ChromeWhite="White"/>
-        </FluentTheme.Palettes>
-      </FluentTheme>
+      <FluentTheme><FluentTheme.Palettes><ColorPaletteResources x:Key="Dark" Accent="#7C5CFF"/></FluentTheme.Palettes></FluentTheme>
       <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
+      <StyleInclude Source="avares://amplitude_soundboard/Styles/Theme.axaml"/>
     </Application.Styles>
 </Application>

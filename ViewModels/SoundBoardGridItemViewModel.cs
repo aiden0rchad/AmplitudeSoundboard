@@ -148,10 +148,6 @@ namespace Amplitude.ViewModels
             WindowManager.PropertyChanged += WindowManager_PropertyChanged;
             Model.PropertyChanged += Model_PropertyChanged;
 
-            if (WindowManager.MainWindow != null)
-            {
-                WindowManager.MainWindow.PropertyChanged += MainWindow_PropertyChanged;
-            }
             if (WindowManager.GlobalSettingsWindow == null)
             {
                 GlobalSettingsWindowOpen = false;
@@ -163,16 +159,6 @@ namespace Amplitude.ViewModels
 
             this.soundClipId = clipId;
             Model.LoadBackgroundImage = true;
-        }
-
-        private void MainWindow_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName == nameof(MainWindow.GridSize))
-            {
-                ConfigManager.ComputeGridTileSizes();
-                OnPropertyChanged(nameof(Height));
-                OnPropertyChanged(nameof(Width));
-            }
         }
 
         private void WindowManager_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

@@ -1,0 +1,29 @@
+<!--
+    AmplitudeSoundboard
+    Copyright (C) 2021-2026 dan0v
+    https://git.dan0v.com/AmplitudeSoundboard
+
+    This file is part of AmplitudeSoundboard.
+
+    AmplitudeSoundboard is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    AmplitudeSoundboard is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with AmplitudeSoundboard.  If not, see <https://www.gnu.org/licenses/>.
+-->
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:Amplitude.ViewModels" x:Class="Amplitude.Views.PadSizeSelector" x:DataType="vm:MainWindowViewModel">
+<Border Background="{StaticResource Surface}" CornerRadius="999" Padding="3" VerticalAlignment="Center">
+<StackPanel Orientation="Horizontal">
+<ToggleButton Classes="segment" Content="S" Padding="9,6" IsChecked="{Binding PadSmall, Mode=OneWay}" Command="{Binding SmallPads}" AutomationProperties.Name="Small pads"/>
+<ToggleButton Classes="segment" Content="M" Padding="9,6" IsChecked="{Binding PadMedium, Mode=OneWay}" Command="{Binding MediumPads}" AutomationProperties.Name="Medium pads"/>
+<ToggleButton Classes="segment" Content="L" Padding="9,6" IsChecked="{Binding PadLarge, Mode=OneWay}" Command="{Binding LargePads}" AutomationProperties.Name="Large pads"/>
+</StackPanel>
+</Border>
+</UserControl>

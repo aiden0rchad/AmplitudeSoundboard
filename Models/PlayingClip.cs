@@ -1,4 +1,4 @@
-﻿/*
+/*
     AmplitudeSoundboard
     Copyright (C) 2021-2026 dan0v
     https://git.dan0v.com/AmplitudeSoundboard
@@ -29,11 +29,29 @@ namespace Amplitude.Models
 {
     public class PlayingClip : INotifyPropertyChanged
     {
+        public System.Collections.Generic.List<int> Handles { get; init; } = [];
+        internal SoundClip Source { get; init; } = new();
+        public string Color { get; init; } = "#7C5CFF";
+        public double ClipGain { get; init; } = 1;
+        internal long FreeAt { get; set; }
+        private int _volume = 100;
+        public int Volume
+        {
+            get => _volume;
+            set
+            {
+                var next = Math.Clamp(value, 0, 150);
+                if (_volume == next) return;
+                _volume = next;
+                Locator.Current.GetService<ISoundEngine>()!.SetPlayingVolume(this);
+                OnPropertyChanged();
+            }
+        }
         public string Name { get; init; }
         public string SoundClipId { get; init; }
         public string OutputDevice { get; init; }
-        public double Length { get; init; }
-        public int BassStreamId { get; init; }
+        public double Length { get; set; }
+        public int BassStreamId => Handles.Count > 0 ? Handles[0] : 0;
         public bool LoopClip { get; init; }
         public int FadeOutMilis { get; init; }
         private bool stopped = false;
@@ -62,7 +80,7 @@ namespace Amplitude.Models
                 {
                     return 1;
                 }
-                return (float)(CurrentPos / Length);
+                return Length > 0 ? (float)Math.Clamp(CurrentPos / Length, 0, 1) : 0;
             }
         }
 
@@ -90,7 +108,7 @@ namespace Amplitude.Models
             Name = name;
             SoundClipId = soundClipId;
             OutputDevice = outputDevice;
-            BassStreamId = bassStreamId;
+            if (bassStreamId != 0) Handles.Add(bassStreamId);
             Length = length;
             LoopClip = loopClip;
             FadeOutMilis = fadeOutMilis;

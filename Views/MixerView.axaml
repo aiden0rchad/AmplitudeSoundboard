@@ -1,0 +1,63 @@
+<!--
+    AmplitudeSoundboard
+    Copyright (C) 2021-2026 dan0v
+    https://git.dan0v.com/AmplitudeSoundboard
+
+    This file is part of AmplitudeSoundboard.
+
+    AmplitudeSoundboard is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    AmplitudeSoundboard is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with AmplitudeSoundboard.  If not, see <https://www.gnu.org/licenses/>.
+-->
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:Amplitude.ViewModels" xmlns:m="using:Amplitude.Models" xmlns:c="using:Amplitude.Controls" x:Class="Amplitude.Views.MixerView" x:DataType="vm:MainWindowViewModel">
+<Grid RowDefinitions="Auto,*" Margin="24">
+<StackPanel Spacing="4" Margin="0,0,0,20"><TextBlock Text="Live mixer" Classes="title"/><TextBlock Text="Shape what Discord hears, and what you hear." Classes="muted"/></StackPanel>
+<Grid Grid.Row="1" ColumnDefinitions="Auto,*" ColumnSpacing="20">
+<ItemsControl ItemsSource="{Binding Channels}">
+<ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="10"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+<ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:MixerChannelViewModel">
+<Border Classes="card" Width="112" Padding="12" VerticalAlignment="Top">
+<StackPanel Spacing="12" Opacity="{Binding RouteOpacity}">
+<Path Data="{Binding IconGeometry}" Stroke="{StaticResource TextMuted}" StrokeThickness="1.8" Width="22" Height="22" Stretch="Uniform" HorizontalAlignment="Center"/>
+<TextBlock Text="{Binding Name}" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+<Grid ColumnDefinitions="12,*" Height="240" Margin="8,4">
+<c:LevelMeter Level="{Binding Level}" Peak="{Binding Peak}" Orientation="Vertical" Width="12"/>
+<Slider Grid.Column="1" Orientation="Vertical" Height="240" Minimum="0" Maximum="{Binding Maximum}" Value="{Binding Volume}" AutomationProperties.Name="{Binding Name}"/>
+</Grid>
+<TextBlock Text="{Binding Volume, StringFormat='{}{0} %'}" HorizontalAlignment="Center"/>
+<ToggleButton Classes="mute" Width="36" Height="36" Content="M" Padding="0" HorizontalAlignment="Center" IsChecked="{Binding Muted}" AutomationProperties.Name="{Binding Name, StringFormat='Mute {0}'}"/>
+<TextBlock Text="{Binding Reason}" TextWrapping="Wrap" TextAlignment="Center" Classes="faint" MinHeight="30"/>
+</StackPanel>
+</Border>
+</DataTemplate></ItemsControl.ItemTemplate>
+</ItemsControl>
+<Border Grid.Column="1" Classes="card">
+<Grid RowDefinitions="Auto,*"><TextBlock Text="NOW PLAYING" Classes="cardTitle" Margin="0,0,0,16"/>
+<ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+<ItemsControl ItemsSource="{Binding SoundEngine.CurrentlyPlaying}">
+<ItemsControl.ItemTemplate><DataTemplate x:DataType="m:PlayingClip">
+<Border Background="{StaticResource Surface2}" CornerRadius="10" Padding="12" Margin="0,0,0,8">
+<StackPanel Spacing="8">
+<Grid ColumnDefinitions="10,*,32" ColumnSpacing="8"><Ellipse Fill="{Binding Color}" Width="8" Height="8"/><TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/><Button Grid.Column="2" Classes="ghost icon" Command="{Binding StopPlayback}" ToolTip.Tip="Stop sound" AutomationProperties.Name="Stop sound"><Path Data="{StaticResource StopIcon}" Fill="{StaticResource TextMuted}" Stretch="Uniform"/></Button></Grid>
+<ProgressBar Minimum="0" Maximum="1" Value="{Binding ProgressPct}" Height="3"/>
+<Grid ColumnDefinitions="*,Auto"><Slider Minimum="0" Maximum="150" Value="{Binding Volume}" AutomationProperties.Name="Playing sound volume"/><TextBlock Grid.Column="1" Text="{Binding Volume, StringFormat='{}{0} %'}" FontSize="11" VerticalAlignment="Center" Margin="10,0,0,0"/></Grid>
+</StackPanel>
+</Border>
+</DataTemplate></ItemsControl.ItemTemplate>
+</ItemsControl>
+</ScrollViewer>
+<TextBlock Grid.Row="1" Text="Play a sound to mix it live" Classes="muted" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" IsVisible="{Binding NothingPlaying}"/>
+</Grid>
+</Border>
+</Grid>
+</Grid>
+</UserControl>

@@ -1,4 +1,4 @@
-﻿/*
+/*
     AmplitudeSoundboard
     Copyright (C) 2021-2026 dan0v
     https://git.dan0v.com/AmplitudeSoundboard
@@ -46,6 +46,7 @@ namespace Amplitude.Helpers
         private SoundClipManager SoundClipManager => _soundClipManager.Value;
 
         private Config _config;
+        private string registeredStopHotkey = "";
         public Config Config => _config;
 
         private const string CONFIG_FILE_LOCATION = "options.json";
@@ -84,6 +85,7 @@ namespace Amplitude.Helpers
         private void RegisterConfigHotkeys(Config value)
         {
             HotkeysManager.RegisterHotkeyAtStartup(HotkeysManager.MASTER_STOP_SOUND_HOTKEY, value.GlobalKillAudioHotkey);
+            registeredStopHotkey = value.GlobalKillAudioHotkey;
         }
 
         public void SaveAndOverwriteConfig(Config config)
@@ -99,10 +101,11 @@ namespace Amplitude.Helpers
                 {
                     config.ApplyGridSizing();
                 }
-                if (_config.GlobalKillAudioHotkey != config.GlobalKillAudioHotkey)
+                if (registeredStopHotkey != config.GlobalKillAudioHotkey)
                 {
-                    HotkeysManager.RemoveHotkey(HotkeysManager.MASTER_STOP_SOUND_HOTKEY, Config.GlobalKillAudioHotkey);
+                    HotkeysManager.RemoveHotkey(HotkeysManager.MASTER_STOP_SOUND_HOTKEY, registeredStopHotkey);
                     HotkeysManager.RegisterHotkeyAtStartup(HotkeysManager.MASTER_STOP_SOUND_HOTKEY, config.GlobalKillAudioHotkey);
+                    registeredStopHotkey = config.GlobalKillAudioHotkey;
                 }
                 if (_config.Language != config.Language)
                 {
@@ -167,11 +170,9 @@ namespace Amplitude.Helpers
 
         public void ComputeGridTileSizes()
         {
-            var rows = Config.GridRows;
-            Config.ActualTileHeight = (int)(((WindowManager.MainWindow?.GridSize.height - (8 * rows) - 15) / rows) ?? Config.GridTileHeight ?? 100);
-
-            var cols = Config.GridColumns;
-            Config.ActualTileWidth = (int)(((WindowManager.MainWindow?.GridSize.width - (10 * cols) - 10) / cols) ?? Config.GridTileWidth ?? 100);
+            // Legacy tile/image sizes remain valid without the retired grid view.
+            Config.ActualTileHeight = Config.GridTileHeight ?? 100;
+            Config.ActualTileWidth = Config.GridTileWidth ?? 100;
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;

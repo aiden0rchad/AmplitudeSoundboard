@@ -18,158 +18,39 @@
     You should have received a copy of the GNU General Public License
     along with AmplitudeSoundboard.  If not, see <https://www.gnu.org/licenses/>.
 -->
-<Window xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:vm="using:Amplitude.ViewModels"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="650" d:DesignHeight="625"
-        xmlns:i18n="clr-namespace:Amplitude.Localization"
-        x:Class="Amplitude.Views.MainWindow"
-        xmlns:local="clr-namespace:Amplitude.Views"
-        Icon="/Assets/Icon.ico"
-        Title="Amplitude Soundboard"
-        MinWidth="450" MinHeight="300"
-        Width="725" Height="625"
-        TransparencyLevelHint="AcrylicBlur"
-        Background="Transparent"
-        ExtendClientAreaToDecorationsHint="{Binding CanUseCustomTitlebar}"
-        x:DataType="vm:MainWindowViewModel">
-
-    <Window.Styles>
-      <StyleInclude Source="/Styles/DefaultStyle.axaml" />
-    </Window.Styles>
-  
-    <Design.DataContext>
-      <vm:MainWindowViewModel/>
-    </Design.DataContext>
-  
-  <Panel>
-      <ExperimentalAcrylicBorder x:Name="Acrylic" IsHitTestVisible="False" Material="{Binding ThemeManager.Theme.Acrylic}">
-      </ExperimentalAcrylicBorder>
-      
-      <TextBlock IsVisible="{Binding CanUseCustomTitlebar}" FontFamily="{Binding ThemeManager.TitleFont}" Classes="TITLE" Text="Amplitude Soundboard" FontWeight="Bold" Margin="10,10,10,10" HorizontalAlignment="Center" IsHitTestVisible="False" ></TextBlock>
-
-      <Grid RowDefinitions="*,Auto,Auto" Margin="5,30,5,0" Name="styleroot">
-        <Grid Grid.Row="0" ColumnDefinitions="Auto,*">
-          <Grid RowDefinitions="Auto,*">
-            <StackPanel Grid.Column="0" VerticalAlignment="Top" Margin="0,8,0,0">
-              <Grid ColumnDefinitions="Auto,*">
-                <Button Grid.Column="0" ToolTip.Tip="{i18n:Localize SoundClipListTitle}" Command="{Binding ShowList}" Cursor="Hand" Margin="5,5,5,5">
-                  <Panel>
-                    <Image Source="{Binding ThemeManager.SoundClipList}" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center" />
-                  </Panel>
-                </Button>
-                <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{i18n:Localize SoundClipListTitle}"/>
-              </Grid>
-              <Grid ColumnDefinitions="Auto,*">
-                <Button ToolTip.Tip="{Binding StopAudioHotkey}" Command="{Binding StopAudio}" Cursor="Hand" Margin="5,5,5,5">
-                  <Panel>
-                    <Image Source="{Binding ThemeManager.StopSound}" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center" />
-                  </Panel>
-                </Button>
-                <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{i18n:Localize StopAllAudio}"/>
-              </Grid>
-              <Grid ColumnDefinitions="Auto,*">
-                <Button ToolTip.Tip="{i18n:Localize GlobalSettingsTitle}" Command="{Binding ShowGlobalSettings}" Cursor="Hand" Margin="5,5,5,5">
-                  <Panel>
-                    <Image Source="{Binding ThemeManager.Settings}" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center" />
-                  </Panel>
-                </Button>
-                <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{i18n:Localize GlobalSettingsTitle}"/>
-              </Grid>
-              <Grid ColumnDefinitions="Auto,*">
-                <Button ToolTip.Tip="{i18n:Localize AboutTitle}" Command="{Binding ShowAbout}" Cursor="Hand" Margin="5,5,5,5">
-                  <Panel>
-                    <Image Source="{Binding ThemeManager.Info}" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center" />
-                  </Panel>
-                </Button>
-                <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{i18n:Localize AboutTitle}"/>
-              </Grid>
-            </StackPanel>
-
-            <ScrollViewer Grid.Row="1" Width="160" Padding="10,10,10,5">
-              <StackPanel>
-                <ItemsControl ItemsSource="{Binding SoundEngine.CurrentlyPlaying}">
-                  <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                      <StackPanel Orientation="Vertical" Spacing="10"/>
-                    </ItemsPanelTemplate>
-                  </ItemsControl.ItemsPanel>
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                      <Grid ColumnDefinitions="*,Auto">
-                        <Grid Grid.Column="0" Background="Transparent" Margin="5" RowDefinitions="Auto,*" ToolTip.Tip="{Binding ToolTip}">
-                          <TextBlock Grid.Row="0" Text="{Binding Name}"  TextWrapping="WrapWithOverflow" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" HorizontalAlignment="Center" />
-                          <ProgressBar MinWidth="50" IsHitTestVisible="False" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Stretch" Margin="5" Maximum="1.0" Value="{Binding ProgressPct}"/>
-                        </Grid>
-                        <Button Grid.Column="1" ToolTip.Tip="{i18n:Localize Remove}" Command="{Binding StopPlayback}" Cursor="Hand" Margin="2">
-                          <Panel>
-                            <Image Source="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).ThemeManager.RemoveItem}" Height="15" VerticalAlignment="Center" HorizontalAlignment="Center" />
-                          </Panel>
-                        </Button>
-                      </Grid>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-
-                <Rectangle StrokeLineCap="Round" Stretch="Fill" StrokeThickness="1" Height="0" IsVisible="{Binding QueueSeperatorVisible}" Margin="5">
-                  <Rectangle.Stroke>
-                    <SolidColorBrush Color="{Binding ThemeManager.Theme.BorderColor}"/>
-                  </Rectangle.Stroke>
-                </Rectangle>
-                  
-                <ItemsControl ItemsSource="{Binding SoundEngine.Queued}" Margin="0,5,0,0">
-                  <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                      <StackPanel Orientation="Vertical" Spacing="10"/>
-                    </ItemsPanelTemplate>
-                  </ItemsControl.ItemsPanel>
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                      <Grid ColumnDefinitions="*,Auto" >
-                        <TextBlock Grid.Column="0" Text="{Binding Name}" ToolTip.Tip="{Binding Name}" TextWrapping="WrapWithOverflow" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" HorizontalAlignment="Center" />
-                        <Button Grid.Column="1" ToolTip.Tip="{i18n:Localize Remove}" Command="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).RemoveFromQueue}" CommandParameter="{Binding DataContext, RelativeSource={RelativeSource Mode=Self}}" Cursor="Hand" Margin="2">
-                          <Panel>
-                            <Image Source="{Binding $parent[ItemsControl].((vm:MainWindowViewModel)DataContext).ThemeManager.RemoveItem}" Height="15" VerticalAlignment="Center" HorizontalAlignment="Center" />
-                          </Panel>
-                        </Button>
-                      </Grid>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </StackPanel>
-            </ScrollViewer>
-          </Grid>
-          
-          <Grid x:Name="grd_TileGrid" Grid.Column="1" RowDefinitions="*,Auto">
-            <ScrollViewer x:Name="scrl_GridScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Grid.Row="0" Padding="10,10,10,5">
-              <ItemsControl ItemsSource="{Binding GridItemsRows}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate>
-                    <StackPanel Margin="0,3,0,5">
-                      <ItemsControl ItemsSource="{Binding List}">
-                        <ItemsControl.ItemsPanel>
-                          <ItemsPanelTemplate>
-                            <StackPanel Orientation="Horizontal" Spacing="10"/>
-                          </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                          <DataTemplate>
-                            <local:SoundBoardGridItem/>
-                          </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                      </ItemsControl>
-                    </StackPanel>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-
-            </ScrollViewer>
-          </Grid>
-        </Grid>
-        <TextBlock IsVisible="{Binding !ConfigManager.Config.HideTutorial}" Grid.Row="1" Margin="5,0,5,5" Text="{i18n:Localize GridTutorial}" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" ToolTip.Tip="{i18n:Localize GridTutorial}" HorizontalAlignment="Center"></TextBlock>
-      </Grid>
-      
-    </Panel>
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vm="using:Amplitude.ViewModels" xmlns:views="using:Amplitude.Views" x:Class="Amplitude.Views.MainWindow" x:DataType="vm:MainWindowViewModel" Title="Amplitude" Width="1120" Height="740" MinWidth="860" MinHeight="580" Background="{StaticResource Background}" KeyDown="WindowKeyDown">
+<Grid>
+<Grid RowDefinitions="52,*,64" IsEnabled="{Binding MainEnabled}">
+<Border Grid.Row="0" BorderBrush="{StaticResource Hairline}" BorderThickness="0,0,0,1" PointerPressed="TitleBarPressed">
+<Grid ColumnDefinitions="Auto,*,Auto" Margin="78,0,16,0">
+<StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+<Border Width="24" Height="24" CornerRadius="7"><Border.Background><LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#7C5CFF" Offset="0"/><GradientStop Color="#FF7AC6" Offset="1"/></LinearGradientBrush></Border.Background><StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="2"><Border Background="White" Width="3" Height="7" CornerRadius="2" VerticalAlignment="Center"/><Border Background="White" Width="3" Height="14" CornerRadius="2"/><Border Background="White" Width="3" Height="10" CornerRadius="2" VerticalAlignment="Center"/></StackPanel></Border>
+<TextBlock Text="Amplitude" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+</StackPanel>
+<Border Grid.Column="1" Background="{StaticResource Surface}" CornerRadius="999" Padding="3" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12,0">
+<StackPanel Orientation="Horizontal"><ToggleButton Classes="segment" Content="Soundboard" IsChecked="{Binding BoardVisible, Mode=OneWay}" Command="{Binding ShowBoard}"/><ToggleButton Classes="segment" Content="Mixer" IsChecked="{Binding MixerVisible, Mode=OneWay}" Command="{Binding ShowMixer}"/></StackPanel>
+</Border>
+<StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+<TextBox Width="220" Watermark="Search sounds" Text="{Binding Search}" IsVisible="{Binding BoardVisible}" AutomationProperties.Name="Search sounds"/>
+<Button Classes="ghost" Background="{StaticResource Surface}" CornerRadius="999" Foreground="{Binding StatusBrush}" FontSize="11" Content="{Binding StatusText}" Command="{Binding OpenSetup}" Padding="10,7"/>
+<Button Classes="ghost icon" Command="{Binding OpenSettings}" ToolTip.Tip="Settings" AutomationProperties.Name="Settings"><Path Data="{StaticResource GearIcon}" Stroke="{StaticResource TextMuted}" StrokeThickness="1.7" Stretch="Uniform"/></Button>
+</StackPanel>
+</Grid>
+</Border>
+<views:SoundboardView Grid.Row="1" IsVisible="{Binding BoardVisible}"/>
+<views:MixerView Grid.Row="1" IsVisible="{Binding MixerVisible}"/>
+<Border Grid.Row="2" Background="{StaticResource Surface}" BorderBrush="{StaticResource Hairline}" BorderThickness="0,1,0,0" Padding="24,12">
+<Grid ColumnDefinitions="*,Auto">
+<StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center" IsVisible="{Binding HasPlaying}">
+<Ellipse Width="8" Height="8" Fill="{Binding Latest.Color}"/>
+<StackPanel Spacing="5"><TextBlock Text="{Binding Latest.Name}" MaxWidth="240" TextTrimming="CharacterEllipsis"/><ProgressBar Width="240" Height="3" Maximum="1" Minimum="0" Value="{Binding Latest.ProgressPct}"/></StackPanel>
+<TextBlock Text="{Binding MorePlaying}" Classes="muted" VerticalAlignment="Center"/>
+</StackPanel>
+<TextBlock Text="Nothing playing" Classes="faint" VerticalAlignment="Center" IsVisible="{Binding NothingPlaying}"/>
+<Button Grid.Column="1" Classes="danger" Command="{Binding StopAll}" AutomationProperties.Name="Stop all sounds"><StackPanel Orientation="Horizontal" Spacing="8"><Path Data="{StaticResource StopIcon}" Fill="#FF8A95" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center"/><TextBlock Text="Stop all" Foreground="#FF8A95"/><TextBlock Text="{Binding StopHotkey}" Foreground="#CCFF8A95" FontSize="11" VerticalAlignment="Center"/></StackPanel></Button>
+</Grid>
+</Border>
+</Grid>
+<views:OverlayHost/>
+</Grid>
 </Window>

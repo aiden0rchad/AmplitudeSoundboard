@@ -36,6 +36,7 @@ namespace AmplitudeSoundboard
         // yet and stuff might break.
         public static void Main(string[] args)
         {
+            if (Array.IndexOf(args, "--self-test") >= 0) { Amplitude.Checks.DiscordChecks.Run(); return; }
             BuildAvaloniaApp()
                 .StartWithClassicDesktopLifetime(args, Avalonia.Controls.ShutdownMode.OnMainWindowClose);
         }

@@ -1,0 +1,93 @@
+<!--
+    AmplitudeSoundboard
+    Copyright (C) 2021-2026 dan0v
+    https://git.dan0v.com/AmplitudeSoundboard
+
+    This file is part of AmplitudeSoundboard.
+
+    AmplitudeSoundboard is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    AmplitudeSoundboard is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with AmplitudeSoundboard.  If not, see <https://www.gnu.org/licenses/>.
+-->
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:DataType="x:Object">
+<Styles.Resources>
+<Color x:Key="BackgroundColor">#0E1016</Color><SolidColorBrush x:Key="Background" Color="{StaticResource BackgroundColor}"/>
+<Color x:Key="SurfaceColor">#161922</Color><SolidColorBrush x:Key="Surface" Color="{StaticResource SurfaceColor}"/>
+<Color x:Key="Surface2Color">#1D212C</Color><SolidColorBrush x:Key="Surface2" Color="{StaticResource Surface2Color}"/>
+<Color x:Key="Surface3Color">#262B38</Color><SolidColorBrush x:Key="Surface3" Color="{StaticResource Surface3Color}"/>
+<Color x:Key="HairlineColor">#2A2F3D</Color><SolidColorBrush x:Key="Hairline" Color="{StaticResource HairlineColor}"/>
+<Color x:Key="TextColor">#ECEEF4</Color><SolidColorBrush x:Key="Text" Color="{StaticResource TextColor}"/>
+<Color x:Key="TextMutedColor">#8B91A3</Color><SolidColorBrush x:Key="TextMuted" Color="{StaticResource TextMutedColor}"/>
+<Color x:Key="TextFaintColor">#5E6475</Color><SolidColorBrush x:Key="TextFaint" Color="{StaticResource TextFaintColor}"/>
+<Color x:Key="AccentColor">#7C5CFF</Color><SolidColorBrush x:Key="Accent" Color="{StaticResource AccentColor}"/>
+<Color x:Key="AccentHoverColor">#9277FF</Color><SolidColorBrush x:Key="AccentHover" Color="{StaticResource AccentHoverColor}"/>
+<Color x:Key="AccentPressedColor">#6A4AF0</Color><SolidColorBrush x:Key="AccentPressed" Color="{StaticResource AccentPressedColor}"/>
+<Color x:Key="SuccessColor">#3DDC97</Color><SolidColorBrush x:Key="Success" Color="{StaticResource SuccessColor}"/>
+<Color x:Key="WarningColor">#FFB547</Color><SolidColorBrush x:Key="Warning" Color="{StaticResource WarningColor}"/>
+<Color x:Key="DangerColor">#FF5C6C</Color><SolidColorBrush x:Key="Danger" Color="{StaticResource DangerColor}"/>
+<Color x:Key="InfoColor">#4FA3FF</Color><SolidColorBrush x:Key="Info" Color="{StaticResource InfoColor}"/>
+<StreamGeometry x:Key="MicIcon">M8,3 A4,4 0 0 1 16,3 L16,10 A4,4 0 0 1 8,10 Z M5,9 L5,11 A7,7 0 0 0 19,11 L19,9 M12,18 L12,22 M8,22 L16,22</StreamGeometry>
+<StreamGeometry x:Key="SpeakerIcon">M3,9 L7,9 L13,4 L13,20 L7,15 L3,15 Z M16,8 Q21,12 16,16 M19,5 Q26,12 19,19</StreamGeometry>
+<StreamGeometry x:Key="HeadphonesIcon">M3,14 L3,11 A9,9 0 0 1 21,11 L21,14 M3,12 L7,12 L7,21 L3,21 Z M17,12 L21,12 L21,21 L17,21 Z</StreamGeometry>
+<StreamGeometry x:Key="GearIcon">M9,2 L15,2 L16,5 L19,6 L22,9 L20,12 L22,15 L19,18 L16,19 L15,22 L9,22 L8,19 L5,18 L2,15 L4,12 L2,9 L5,6 L8,5 Z M12,8 A4,4 0 1 0 12,16 A4,4 0 1 0 12,8</StreamGeometry>
+<StreamGeometry x:Key="StopIcon">M5,5 L19,5 L19,19 L5,19 Z</StreamGeometry>
+<StreamGeometry x:Key="PlayIcon">M6,3 L22,12 L6,21 Z</StreamGeometry>
+<StreamGeometry x:Key="PlusIcon">M12,3 L12,21 M3,12 L21,12</StreamGeometry>
+<StreamGeometry x:Key="MoreIcon">M4,10 A2,2 0 1 0 4,14 A2,2 0 1 0 4,10 M12,10 A2,2 0 1 0 12,14 A2,2 0 1 0 12,10 M20,10 A2,2 0 1 0 20,14 A2,2 0 1 0 20,10</StreamGeometry>
+<StreamGeometry x:Key="LoopIcon">M4,8 L18,8 L15,5 M18,8 L15,11 M20,16 L6,16 L9,13 M6,16 L9,19</StreamGeometry>
+<StreamGeometry x:Key="CheckIcon">M4,12 L9,17 L21,5</StreamGeometry>
+<StreamGeometry x:Key="CloseIcon">M5,5 L19,19 M19,5 L5,19</StreamGeometry>
+<SolidColorBrush x:Key="SliderTrackFill" Color="#262B38"/>
+<SolidColorBrush x:Key="SliderTrackFillPointerOver" Color="#262B38"/>
+<SolidColorBrush x:Key="SliderTrackFillPressed" Color="#262B38"/>
+<SolidColorBrush x:Key="SliderTrackValueFill" Color="#7C5CFF"/>
+<SolidColorBrush x:Key="SliderTrackValueFillPointerOver" Color="#7C5CFF"/>
+<SolidColorBrush x:Key="SliderTrackValueFillPressed" Color="#7C5CFF"/>
+<SolidColorBrush x:Key="SliderThumbBackground" Color="White"/>
+<SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="White"/>
+<SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="White"/>
+<SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#7C5CFF"/>
+<SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#7C5CFF"/>
+<SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="#7C5CFF"/>
+<SolidColorBrush x:Key="ToggleSwitchKnobFillOn" Color="White"/>
+<SolidColorBrush x:Key="ToggleSwitchKnobFillOnPointerOver" Color="White"/>
+<SolidColorBrush x:Key="ToggleSwitchKnobFillOnPressed" Color="White"/>
+<x:Double x:Key="SliderHorizontalThumbWidth">14</x:Double>
+<x:Double x:Key="SliderHorizontalThumbHeight">14</x:Double>
+<x:Double x:Key="SliderVerticalThumbWidth">14</x:Double>
+<x:Double x:Key="SliderVerticalThumbHeight">14</x:Double>
+</Styles.Resources>
+<Style Selector="Window"><Setter Property="Background" Value="{StaticResource Background}"/><Setter Property="Foreground" Value="{StaticResource Text}"/><Setter Property="FontSize" Value="13"/></Style>
+<Style Selector="TextBlock"><Setter Property="Foreground" Value="{StaticResource Text}"/><Setter Property="FontSize" Value="13"/></Style>
+<Style Selector="TextBlock.muted"><Setter Property="Foreground" Value="{StaticResource TextMuted}"/></Style>
+<Style Selector="TextBlock.faint"><Setter Property="Foreground" Value="{StaticResource TextFaint}"/><Setter Property="FontSize" Value="11"/></Style>
+<Style Selector="TextBlock.title"><Setter Property="FontSize" Value="20"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+<Style Selector="TextBlock.cardTitle"><Setter Property="FontSize" Value="13"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="LetterSpacing" Value="0.6"/><Setter Property="Foreground" Value="{StaticResource TextMuted}"/></Style>
+<Style Selector="Button"><Setter Property="CornerRadius" Value="10"/><Setter Property="Padding" Value="14,8"/><Setter Property="Cursor" Value="Hand"/><Setter Property="Transitions"><Transitions><BrushTransition Property="Background" Duration="0:0:0.12"/></Transitions></Setter></Style>
+<Style Selector="Button.primary"><Setter Property="Background" Value="{StaticResource Accent}"/><Setter Property="Foreground" Value="White"/></Style>
+<Style Selector="Button.primary:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="{StaticResource AccentHover}"/></Style>
+<Style Selector="Button.primary:pressed /template/ ContentPresenter"><Setter Property="Background" Value="{StaticResource AccentPressed}"/></Style>
+<Style Selector="Button.ghost"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{StaticResource TextMuted}"/></Style>
+<Style Selector="Button.ghost:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="{StaticResource Surface3}"/><Setter Property="Foreground" Value="{StaticResource Text}"/></Style>
+<Style Selector="Button.danger"><Setter Property="Background" Value="#21FF5C6C"/><Setter Property="BorderBrush" Value="#66FF5C6C"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Foreground" Value="#FF8A95"/></Style>
+<Style Selector="Button.icon"><Setter Property="Width" Value="32"/><Setter Property="Height" Value="32"/><Setter Property="Padding" Value="7"/></Style>
+<Style Selector="Border.card"><Setter Property="Background" Value="{StaticResource Surface}"/><Setter Property="CornerRadius" Value="16"/><Setter Property="Padding" Value="16"/><Setter Property="BorderBrush" Value="{StaticResource Hairline}"/><Setter Property="BorderThickness" Value="1"/></Style>
+<Style Selector="Border.overlay"><Setter Property="Background" Value="{StaticResource Surface2}"/><Setter Property="CornerRadius" Value="18"/><Setter Property="Padding" Value="24"/><Setter Property="BoxShadow" Value="0 24 80 0 #A0000000"/></Style>
+<Style Selector="TextBox"><Setter Property="Background" Value="{StaticResource Surface3}"/><Setter Property="BorderBrush" Value="Transparent"/><Setter Property="CornerRadius" Value="10"/></Style>
+<Style Selector="TextBox:focus"><Setter Property="BorderBrush" Value="{StaticResource Accent}"/></Style>
+<Style Selector="ComboBox"><Setter Property="Background" Value="{StaticResource Surface3}"/><Setter Property="BorderBrush" Value="Transparent"/><Setter Property="CornerRadius" Value="10"/><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="FontSize" Value="12"/></Style>
+<Style Selector="Slider"><Setter Property="MinHeight" Value="24"/></Style>
+<Style Selector="ToggleButton.segment"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{StaticResource TextMuted}"/><Setter Property="CornerRadius" Value="999"/><Setter Property="Padding" Value="18,7"/><Setter Property="BorderThickness" Value="0"/></Style>
+<Style Selector="ToggleButton.segment:checked"><Setter Property="Background" Value="{StaticResource Surface3}"/><Setter Property="Foreground" Value="{StaticResource Text}"/></Style>
+<Style Selector="ToggleButton.mute"><Setter Property="CornerRadius" Value="999"/><Setter Property="Background" Value="{StaticResource Surface3}"/><Setter Property="Foreground" Value="{StaticResource TextMuted}"/></Style>
+<Style Selector="ToggleButton.mute:checked"><Setter Property="Background" Value="{StaticResource Danger}"/><Setter Property="Foreground" Value="White"/></Style>
+</Styles>

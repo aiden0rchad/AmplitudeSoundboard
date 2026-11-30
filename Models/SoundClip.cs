@@ -1,4 +1,4 @@
-﻿/*
+/*
     AmplitudeSoundboard
     Copyright (C) 2021-2026 dan0v
     https://git.dan0v.com/AmplitudeSoundboard
@@ -46,6 +46,13 @@ namespace Amplitude.Models
             {
                 throw new NotSupportedException("Do not alter Id once it has been set");
             }
+        }
+
+        private string _color = "";
+        public string Color
+        {
+            get => _color;
+            set { if (_color != value) { _color = value ?? ""; OnPropertyChanged(); } }
         }
 
         private string _name = "";
@@ -284,7 +291,9 @@ namespace Amplitude.Models
 
         public SoundClip ShallowCopy()
         {
-            return (SoundClip)this.MemberwiseClone();
+            var copy = (SoundClip)MemberwiseClone();
+            copy.PropertyChanged = null;
+            return copy;
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;

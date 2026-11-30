@@ -1,4 +1,4 @@
-﻿/*
+/*
     AmplitudeSoundboard
     Copyright (C) 2021-2026 dan0v
     https://git.dan0v.com/AmplitudeSoundboard
@@ -26,8 +26,17 @@ using System.Collections.ObjectModel;
 
 namespace Amplitude.Helpers
 {
-    public interface ISoundEngine : IDisposable
+    public interface ISoundEngine : IDisposable, System.ComponentModel.INotifyPropertyChanged
     {
+        public List<string> InputDeviceList { get; }
+        public void RefreshDevices();
+        public bool IsBlackHoleInstalled { get; }
+        public DiscordRouteStatus DiscordStatus { get; }
+        public string? MicError { get; }
+        public bool MicActive { get; }
+        public bool MonitorActive { get; }
+        public MixerLevels GetLevels();
+        public void SetPlayingVolume(PlayingClip clip);
         public ObservableCollection<PlayingClip> CurrentlyPlaying { get; }
         public ObservableCollection<SoundClip> Queued { get; }
 
@@ -51,4 +60,10 @@ namespace Amplitude.Helpers
 
         public void Reset();
     }
+}
+
+namespace Amplitude.Helpers
+{
+    public enum DiscordRouteStatus { NotConfigured, DeviceMissing, Active }
+    public readonly record struct MixerLevels(float Mic, float SoundsToDiscord, float DiscordMaster, float Monitor);
 }

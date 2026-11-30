@@ -1,4 +1,4 @@
-﻿/*
+/*
     AmplitudeSoundboard
     Copyright (C) 2021-2026 dan0v
     https://git.dan0v.com/AmplitudeSoundboard
@@ -24,9 +24,11 @@ using System;
 
 namespace Amplitude.Helpers
 {
-    public interface IKeyboardHook : IDisposable
+    public interface IKeyboardHook : IDisposable, System.ComponentModel.INotifyPropertyChanged
     {
-        public bool StartHotkeys();
+        public bool StartHotkeys(bool promptForPermission = false);
+        public void CancelRecording();
+        public bool HotkeysAvailable { get; }
         public bool SetSoundClipHotkey(SoundClip clip, Action<SoundClip, string> callback);
         public bool SetGlobalStopHotkey(Config config, Action<Config, string> callback);
     }
