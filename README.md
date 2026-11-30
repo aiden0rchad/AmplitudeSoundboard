@@ -1,78 +1,55 @@
-# Amplitude Soundboard
-![GitHub Logo](Branding/Banner.png)
-[![Release .NET Cross Platform App](https://github.com/dan0v/AmplitudeSoundboard/actions/workflows/dotnet-desktop.yml/badge.svg)](https://github.com/dan0v/AmplitudeSoundboard/actions/workflows/dotnet-desktop.yml)
-<!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
-[![All Contributors](https://img.shields.io/badge/all_contributors-16-orange.svg?style=flat-square)](#contributors-)
-<!-- ALL-CONTRIBUTORS-BADGE:END -->
+# Amplitude Soundboard: Discord edition
+![Amplitude Soundboard](Branding/Banner.png)
 
-# [Website](https://amplitude-soundboard.dan0v.com/index.html)
+An unofficial fork of [dan0v/AmplitudeSoundboard](https://github.com/dan0v/AmplitudeSoundboard), reworked for one job: playing sounds into Discord from a Mac. Your microphone and the soundboard are mixed together into a virtual audio device, so Discord hears your voice and your sounds through a single input.
 
-## Features
-- Cross-platform availability: Windows, Linux, and MacOS
-- Play audio files from many formats
-  |  |  |
-  | - | - |
-  | AAC | AIFF |
-  | ALAC | FLAC |
-  | M4A | MP3 |
-  | MP4 | OGG |
-  | OPUS | WAV |
+## What's different from upstream
 
-- Customize a grid view of your sound clips to your liking
-- Trigger sound clips with custom hotkeys or a button press
-- Set output device and volume at a per-clip level
-- Toggle between light and dark theme
-- Automatically update to the newest version if desired
-- Localized versions available ([work in progress](https://github.com/dan0v/AmplitudeSoundboard/issues/7))
-  |  |  |  |
-  | - | - | - |
-  | English | Español | Italiano |
-  | Magyar | Nederlands | Polski |
-  | Pусский | 简体中文 |  |
+- **Mic mixing.** Your mic and your sounds are mixed into [BlackHole](https://github.com/ExistentialAudio/BlackHole), and Discord uses BlackHole as its input. You can pick which input channel to use (Input 1, Input 2 or stereo), which helps with audio interfaces.
+- **Live mixer.** Separate strips for Mic, Sounds → Discord, Discord master and Monitor, each with a level meter, volume and mute.
+- **Single-window redesign.** One window with a pad grid, pad colors and sizes, search, in-place editing, a guided **Set up Discord** screen and a **Stop all** button. It replaces the old windows for the grid, sound list, settings, theme and output profiles.
+- **No phoning home.** The automatic update checker is removed, so the app doesn't contact any server. The Avalonia build telemetry package is excluded, NuGet is limited to nuget.org, and the build scripts turn off .NET CLI telemetry.
+- **macOS packaging fixes.** The macOS BASS add-ons are the official un4seen builds. `MacOS.sh` ad-hoc signs the app, so Apple Silicon builds open instead of being reported as "damaged".
 
-## Installation
-### Windows *(x64)*
-1. Download and unzip [latest Windows build](https://git.dan0v.com/AmplitudeSoundboard/releases/latest/download/Amplitude_Soundboard_win_x86_64.zip) from the [Releases page](https://git.dan0v.com/AmplitudeSoundboard/releases/).
-2. Run executable (`amplitude_soundboard.exe`).
-3. If you would like to play sound through an input device like a microphone, set up a program like [Virtual Audio Cable](https://vac.muzychenko.net/en/download.htm) and set the newly created virtual cable as your clip output device.
+Only macOS on Apple Silicon has been built and tested. The Windows and Linux code from upstream is still here and compiles, but this fork hasn't tested it.
 
-### MacOS *(Apple Silicon / Intel)*
-1. Download the appropriate MacOS build from the [Releases page](https://git.dan0v.com/AmplitudeSoundboard/releases/).
- - Apple Silicon: `Amplitude_Soundboard_macOS_arm64.tar.gz`
- - Intel: `Amplitude_Soundboard_macOS_x86_64.tar.gz`
-2. Run executable (`Amplitude Soundboard.app`).
- - If a security warning blocks the app from running, open `System Preferences -> Privacy & Security -> General` and click `Open Anyway`. This is due to not signing the app with an Apple Developer ID.
- - In order to use hotkeys, Amplitude Soundboard must be given accessibility permission to control your computer. This can be done under `System Preferences -> Privacy & Security -> Accessibility`. A popup should take you directly to this option at application startup. Amplitude Soundboard will need to be restarted after granting permissions for hotkeys to start working.
-3. If you would like to play sound through an input device like a microphone, set up a program like [BlackHole](https://github.com/ExistentialAudio/BlackHole) and set the newly created virtual cable as your clip output device.
+## Build (macOS)
 
-### Linux *(x64)*
-1. Download and unzip [latest Linux build](https://github.com/dan0v/AmplitudeSoundboard/releases/latest/download/Amplitude_Soundboard-x86_64.AppImage) from the [Releases page](https://git.dan0v.com/AmplitudeSoundboard/releases/).
-2. Run executable (`Amplitude_Soundboard-x86_64.AppImage`).
-  - Hotkeys are fully supported under x11. On Wayland, hotkeys are supported but require permission to read input devices: either add your user to the `input` group or [set up a udev rule](https://sharphook.tolik.io/articles/os-constraints.html#required-permissions) granting access to `/dev/input`, then restart the app. Alternatively, enable `Degraded X11 input mode` in Global Settings (or via the prompt shown when hotkeys fail to start) to capture hotkeys through X11/XWayland instead. No permissions are needed, but hotkeys only work while the application window is focused.
-3. If you would like to play sound through an input device like a microphone, [set up a sink in PulseAudio](https://www.onetransistor.eu/2017/10/virtual-audio-cable-in-linux-ubuntu.html) and set the monitor output of it to your desired input device.
+1. Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+2. Build and package the app:
+   ```bash
+   ./Publish/MacOS/MacOS.sh osx-arm64
+   ```
+   This puts `Amplitude Soundboard.app` in `Publish/MacOS/Output/` and a `.tar.gz` of it in `Publish/`. Use `osx-x64` instead for Intel Macs.
+3. Copy `Amplitude Soundboard.app` to `/Applications`.
 
-## Updates
-### Windows
-A dialog automatically notifies users of available updates at application startup. To automatically update, click `Update`, or, to manually update, just download the [latest Windows build](https://git.dan0v.com/AmplitudeSoundboard/releases/latest/download/Amplitude_Soundboard_win_x86_64.zip) from the [Releases page](https://git.dan0v.com/AmplitudeSoundboard/releases/) and replace your `amplitude_soundboard.exe` with the new version.
+If you download the app instead of building it yourself, macOS may still call it "damaged", because it isn't signed with an Apple Developer ID. To clear the quarantine flag:
+```bash
+xattr -dr com.apple.quarantine "/Applications/Amplitude Soundboard.app"
+```
 
-### MacOS
-A dialog automatically notifies users of available updates at application startup. To manually update, download the appropriate Apple Silicon or Intel MacOS build from the [Releases page](https://git.dan0v.com/AmplitudeSoundboard/releases/) and replace your `Amplitude Soundboard.app` with the new version.
+macOS resets the app's microphone and Accessibility permissions each time you rebuild it, because the ad-hoc signature changes. Grant them again after each new build.
 
-### Linux
-A dialog automatically notifies users of available updates at application startup. To manually update, just download the [latest Linux build](https://github.com/dan0v/AmplitudeSoundboard/releases/latest/download/Amplitude_Soundboard-x86_64.AppImage) from the [Releases page](https://git.dan0v.com/AmplitudeSoundboard/releases/) and replace your `Amplitude_Soundboard-x86_64.AppImage` with the new version. On Arch Linux, you can use the [`amplitude-soundboard-appimage`](https://aur.archlinux.org/packages/amplitude-soundboard-appimage) package in the AUR.
+## Set up Discord
 
-## Screenshots
-Main grid|Soundclip list
--|-
-![Main grid](https://github.com/dan0v/AmplitudeSoundboard/raw/master/docs/assets/img/MainGrid.png) | ![Soundclip List](https://github.com/dan0v/AmplitudeSoundboard/raw/master/docs/assets/img/SoundclipList.png)
+1. Install BlackHole, then restart your Mac:
+   ```bash
+   brew install --cask blackhole-2ch
+   ```
+2. Open Amplitude Soundboard and follow **Set up Discord**:
+   - click **Use BlackHole 2ch**;
+   - turn on **Mix into Discord**;
+   - allow microphone access when macOS asks.
+3. In Discord, open **Settings → Voice & Video**:
+   - set **Input Device** to **BlackHole 2ch**;
+   - turn off **Noise Suppression** and **Echo Cancellation**. They treat soundboard audio as noise and cut it out.
+4. Use Discord's **Let's Check** mic test, then talk and play a pad. You should hear both.
 
-Editing a soundclip|Global settings
--|-
-![Edit Soundclip](https://github.com/dan0v/AmplitudeSoundboard/raw/master/docs/assets/img/EditSoundClip.png)|![Global Settings](https://github.com/dan0v/AmplitudeSoundboard/raw/master/docs/assets/img/Settings.png)
+You hear your sounds through the **Monitor** output (your headphones or speakers), set in the Mixer tab. Global hotkeys need Accessibility permission: **System Settings → Privacy & Security → Accessibility**.
 
-## Contributors
+## Credits
 
-Many thanks to all these people! ([emoji key](https://allcontributors.org/docs/en/emoji-key)):
+Amplitude Soundboard was created by [dan0v](https://github.com/dan0v) and its contributors. All of the original app's credit goes to them. For the official, cross-platform version, use the [upstream project](https://github.com/dan0v/AmplitudeSoundboard).
 
 <!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
 <!-- prettier-ignore-start -->
@@ -103,10 +80,13 @@ Many thanks to all these people! ([emoji key](https://allcontributors.org/docs/e
     </tr>
   </tbody>
 </table>
-
 <!-- markdownlint-restore -->
 <!-- prettier-ignore-end -->
 
 <!-- ALL-CONTRIBUTORS-LIST:END -->
 
-This project follows the [all-contributors](https://github.com/all-contributors/all-contributors) specification. Contributions of any kind welcome!
+## License
+
+Licensed under the GNU General Public License v3.0; see [LICENSE.txt](LICENSE.txt). This fork modifies the original work. The changes are listed above and in the git history, starting November 2026.
+
+Third-party components are listed in [NOTICE.txt](NOTICE.txt). The bundled [BASS](https://www.un4seen.com/) audio libraries are free for non-commercial use only; commercial use needs a license from un4seen.
