@@ -22,7 +22,6 @@
 using Amplitude.Localization;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
-using System.Text.Json.Serialization;
 
 namespace Amplitude.Models
 {
@@ -147,9 +146,6 @@ namespace Amplitude.Models
             set { var next = value; if (_discordSetupAcknowledged != next) { _discordSetupAcknowledged = next; OnPropertyChanged(); } }
         }
 
-        private const int DEFAULT_GRID_SIZE = 5;
-        public string?[][] GridSoundClipIds = new string?[DEFAULT_GRID_SIZE][];
-
         private string _language = ""; // Start blank, so that system language can be attempted first
         public string Language
         {
@@ -175,114 +171,6 @@ namespace Amplitude.Models
                     _globalKillAudioHotkey = value;
                 }
                 OnPropertyChanged(); // Alert even if not changed
-            }
-        }
-
-        private int? _gridRows = 5;
-        public int? GridRows
-        {
-            get => _gridRows;
-            set
-            {
-                if (value != _gridRows)
-                {
-                    _gridRows = value;
-                    OnPropertyChanged();
-                }
-            }
-        }
-
-        private int? _gridColumns = 5;
-        public int? GridColumns
-        {
-            get => _gridColumns;
-            set
-            {
-                if (value != _gridColumns)
-                {
-                    _gridColumns = value;
-                    OnPropertyChanged();
-                }
-            }
-        }
-
-        private bool _autoScaleTilesToWindow = true;
-        public bool AutoScaleTilesToWindow
-        {
-            get => _autoScaleTilesToWindow;
-            set
-            {
-                if (value != _autoScaleTilesToWindow)
-                {
-                    _autoScaleTilesToWindow = value;
-                    OnPropertyChanged();
-                }
-            }
-        }
-
-        private int? _gridTileHeight = 100;
-        public int? GridTileHeight
-        {
-            get => _gridTileHeight;
-            set
-            {
-                if (value != _gridTileHeight)
-                {
-                    _gridTileHeight = value;
-                    OnPropertyChanged();
-                }
-            }
-        }
-
-        private int? _gridTileWidth = 100;
-        public int? GridTileWidth
-        {
-            get => _gridTileWidth;
-            set
-            {
-                if (value != _gridTileWidth)
-                {
-                    _gridTileWidth = value;
-                    OnPropertyChanged();
-                }
-            }
-        }
-
-        [JsonIgnore(Condition = JsonIgnoreCondition.Always)]
-        public int ActualTileHeight = 100;
-        [JsonIgnore(Condition = JsonIgnoreCondition.Always)]
-        public int ActualTileWidth = 100;
-
-        [JsonIgnore(Condition = JsonIgnoreCondition.Always)]
-        public int DesiredImageHeight => AutoScaleTilesToWindow ? ActualTileHeight : GridTileHeight ?? 1;
-        [JsonIgnore(Condition = JsonIgnoreCondition.Always)]
-        public int DesiredImageWidth => AutoScaleTilesToWindow ? ActualTileWidth : GridTileWidth ?? 1;
-
-        private bool _checkForUpdates = true;
-        public bool CheckForUpdates
-        {
-            get => _checkForUpdates;
-            set
-            {
-                if (value != _checkForUpdates)
-                {
-                    _checkForUpdates = value;
-                    OnPropertyChanged();
-                }
-            }
-        }
-
-        private bool _hideTutorial = false;
-        public bool HideTutorial
-        {
-            get => _hideTutorial;
-            set
-            {
-                if (value != _hideTutorial)
-                {
-                    _hideTutorial = value;
-                    OnPropertyChanged();
-                }
             }
         }
 
@@ -317,56 +205,6 @@ namespace Amplitude.Models
         public Config()
         {
             Language = Localizer.Instance.TryUseSystemLanguageFallbackEnglish();
-
-            for (int row = 0; row < DEFAULT_GRID_SIZE; row++)
-            {
-                GridSoundClipIds[row] = new string[DEFAULT_GRID_SIZE];
-            }
-        }
-
-        public void ApplyGridSizing()
-        {
-            string?[][] newGrid = new string[_gridRows ?? 1][];
-
-            for (int row = 0; row < newGrid.Length; row++)
-            {
-                newGrid[row] = new string?[_gridColumns ?? 1];
-
-                if (row >= GridSoundClipIds.Length)
-                {
-                    continue;
-                }
-                for (int col = 0; col < newGrid[row].Length; col++)
-                {
-                    if (GridSoundClipIds[row] == null || col >= GridSoundClipIds[row]?.Length)
-                    {
-                        break;
-                    }
-                    newGrid[row][col] = GridSoundClipIds[row][col];
-                }
-            }
-
-            GridSoundClipIds = newGrid;
-        }
-
-        public void ValidateAndCorrectGridLayoutSettings()
-        {
-            if (GridRows == null || GridRows < 1)
-            {
-                GridRows = 1;
-            }
-            if (GridColumns == null || GridColumns < 1)
-            {
-                GridColumns = 1;
-            }
-            if (GridTileHeight == null || GridTileHeight < 1)
-            {
-                GridTileHeight = 1;
-            }
-            if (GridTileWidth == null || GridTileWidth < 1)
-            {
-                GridTileWidth = 1;
-            }
         }
 
         public Config ShallowCopy()

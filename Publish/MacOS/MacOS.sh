@@ -1,5 +1,7 @@
 #!/bin/bash
 
+export DOTNET_CLI_TELEMETRY_OPTOUT=1
+
 echo 'Copyright 2020-2026 dan0v
 
 Licensed under the Apache License, Version 2.0 (the "License");
@@ -69,6 +71,9 @@ unzip -o "$ICON_FILE".zip -d "$SCRIPT_DIR"
 cp "$ICON_FILE" "$APP_OUTPUT_PATH/$APP_NAME/Contents/Resources/$ICON_FILE_NAME"
 cp -a "$PUBLISH_OUTPUT_DIRECTORY" "$APP_OUTPUT_PATH/$APP_NAME/Contents/MacOS"
 chmod +x "$APP_OUTPUT_PATH/$APP_NAME/Contents/MacOS/amplitude_soundboard"
+if command -v codesign >/dev/null 2>&1; then
+    codesign --force --deep --sign - "$APP_OUTPUT_PATH/$APP_NAME" || exit 1
+fi
 cd "$APP_OUTPUT_PATH"
 tar -czvf "$APP_TAR_NAME1$APP_TAR_NAME2.tar.gz" "$APP_NAME/"
 mv "$APP_TAR_NAME1$APP_TAR_NAME2.tar.gz" "$ROOT_DIR/Publish/$APP_TAR_NAME1$APP_TAR_NAME2.tar.gz"

@@ -70,15 +70,6 @@ namespace Amplitude.Helpers
         public static readonly Dictionary<Feature, Dictionary<OSPlatform, bool>> Features = new()
         {
             {
-                Feature.HOTKEYS,
-                new()
-                {
-                    { OSPlatform.Windows, true },
-                    { OSPlatform.OSX, true },
-                    { OSPlatform.Linux, true },
-                }
-            },
-            {
                 Feature.CUSTOM_TITLEBAR,
                 new()
                 {
@@ -109,7 +100,6 @@ namespace Amplitude.Helpers
 
         public enum Feature
         {
-            HOTKEYS,
             CUSTOM_TITLEBAR,
             BACKGROUND_OPACTIY,
             WAYLAND_HOTKEYS

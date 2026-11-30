@@ -40,7 +40,6 @@ namespace Amplitude.Helpers
             IncludeFields = true,
             TypeInfoResolver = JsonTypeInfoResolver.Combine(
                 SoundClipManagerContext.Default,
-                OutputProfileManagerContext.Default,
                 ConfigManagerContext.Default,
                 ThemeManagerContext.Default,
                 WindowManagerContext.Default

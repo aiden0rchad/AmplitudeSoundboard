@@ -33,17 +33,11 @@ namespace Amplitude.ViewModels
         public ThemeManager ThemeManager => Locator.Current.GetService<ThemeManager>()!;
         public SoundClipManager SoundClipManager => Locator.Current.GetService<SoundClipManager>()!;
         public ConfigManager ConfigManager => Locator.Current.GetService<ConfigManager>()!;
-        public OutputProfileManager OutputProfileManager => Locator.Current.GetService<OutputProfileManager>()!;
         public WindowManager WindowManager => Locator.Current.GetService<WindowManager>()!;
         public HotkeysManager HotkeysManager => Locator.Current.GetService<HotkeysManager>()!;
         public ISoundEngine SoundEngine => Locator.Current.GetService<ISoundEngine>()!;
 
-        public bool CanUseHotkeys => FeatureManager.IsFeatureEnabled(FeatureManager.Feature.HOTKEYS);
-        public double HotkeysOpacity => CanUseHotkeys ? 1 : 0.3d;
-
         public bool CanUseCustomTitlebar => FeatureManager.IsFeatureEnabled(FeatureManager.Feature.CUSTOM_TITLEBAR);
-
-        public bool CanAdjustWindowOpacity => FeatureManager.IsFeatureEnabled(FeatureManager.Feature.BACKGROUND_OPACTIY);
 
         public virtual void Dispose() { }
 

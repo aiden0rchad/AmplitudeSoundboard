@@ -36,6 +36,24 @@ internal static class DiscordChecks
             if (!condition) throw new InvalidOperationException("Check failed: " + name);
         }
         var config = JsonSerializer.Deserialize("{}", ConfigManagerContext.Default.Config)!;
+        var jsonIo = new JsonIoManager(new Lazy<WindowManager>(() => throw new InvalidOperationException("Unexpected JSON error")));
+        var legacyConfig = jsonIo.ConvertObjectsFromJSON<Config>("""
+            {"GridSoundClipIds":[["one",null],[null,"two"]],"GridRows":2,"GridColumns":2,
+             "AutoScaleTilesToWindow":true,"GridTileWidth":120,"GridTileHeight":90,
+             "MasterVolume":83,"MonitorEnabled":false,"PadSize":2,"BoardOrder":["one"],"Language":"en"}
+            """);
+        Check(legacyConfig != null && legacyConfig.MasterVolume == 83 && !legacyConfig.MonitorEnabled &&
+            legacyConfig.PadSize == 2 && legacyConfig.BoardOrder.Count == 1 && legacyConfig.BoardOrder[0] == "one" &&
+            legacyConfig.Language == "en", "legacy-json options");
+        var legacyClips = jsonIo.ConvertObjectsFromJSON<Dictionary<string, SoundClip>>("""
+            {"one":{"Name":"Legacy clip","AudioFilePath":"legacy.wav","ImageFilePath":"legacy.png",
+             "OutputProfileId":"old-profile","OutputSettings":[{"DeviceName":"Default","Volume":50}],
+             "Volume":73,"LoopClip":true,"Hotkey":"LCtrl|K","Color":"#FFD166"}}
+            """);
+        Check(legacyClips != null && legacyClips.TryGetValue("one", out var legacyClip) &&
+            legacyClip.Name == "Legacy clip" && legacyClip.AudioFilePath == "legacy.wav" &&
+            legacyClip.ImageFilePath == "legacy.png" && legacyClip.Volume == 73 && legacyClip.LoopClip &&
+            legacyClip.Hotkey == "LCtrl|K" && legacyClip.Color == "#FFD166", "legacy-json soundclips");
         Check(config.MonitorEnabled && !config.MicEnabled && config.MonitorVolume == 70 &&
             config.MasterVolume == 100 && config.MicChannelMode == 0 && config.BoardOrder.Count == 0, "old config defaults");
         config.MicVolume = 999; config.MasterVolume = -10; config.PadSize = 9;
@@ -68,6 +86,6 @@ internal static class DiscordChecks
         Check(MSoundEngine.ProcessMicSamples(left, 0) == .8f && left[0] == left[1] && left[2] == left[3], "left mic centered");
         Check(MSoundEngine.ProcessMicSamples(right, 1) == .5f && right[0] == -.5f && right[1] == -.5f && right[2] == .1f && right[3] == .1f, "right mic centered");
         Check(MSoundEngine.ProcessMicSamples(stereo, 2) == .8f && stereo[0] == .25f && stereo[1] == -.5f, "stereo mic preserved");
-        Console.WriteLine("Discord checks passed: config, serialization, copies, palette, hotkeys, meter, mic channels.");
+        Console.WriteLine("Discord checks passed: config, serialization, legacy-json, copies, palette, hotkeys, meter, mic channels.");
     }
 }

@@ -31,7 +31,6 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
-using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
@@ -45,29 +44,19 @@ namespace Amplitude.Helpers
     public class WindowManager : INotifyPropertyChanged
     {
         private readonly Lazy<JsonIoManager> _jsonIoManager;
-        private readonly Lazy<ConfigManager> _configManager;
         private readonly Lazy<SoundClipManager> _soundClipManager;
-        private readonly Lazy<OutputProfileManager> _outputProfileManager;
 
         private JsonIoManager JsonIoManager => _jsonIoManager.Value;
-        private ConfigManager ConfigManager => _configManager.Value;
         private SoundClipManager SoundClipManager => _soundClipManager.Value;
-        private OutputProfileManager OutputProfileManager => _outputProfileManager.Value;
 
-        public double DesktopScaling => MainWindow?.DesktopScaling ?? 1.0;
-
-        public WindowManager(Lazy<JsonIoManager> jsonIoManager, Lazy<ConfigManager> configManager, Lazy<SoundClipManager> soundClipManager, Lazy<OutputProfileManager> outputProfileManager)
+        public WindowManager(Lazy<JsonIoManager> jsonIoManager, Lazy<SoundClipManager> soundClipManager)
         {
             _jsonIoManager = jsonIoManager;
-            _configManager = configManager;
             _soundClipManager = soundClipManager;
-            _outputProfileManager = outputProfileManager;
             windowPositionAndScaleTimer.Elapsed += WindowPositionAndScaleTimerElapsed;
         }
 
         private readonly object windowPositionSaveLock = new object();
-
-        private readonly Random randomizer = new Random();
 
         private const int WINDOW_POSITION_AND_SCALE_TIMER_MS = 500;
         private Timer windowPositionAndScaleTimer = new Timer
@@ -80,146 +69,14 @@ namespace Amplitude.Helpers
 
         private Dictionary<string, WindowSizeAndPosition> windowSizesAndPositions = new();
 
-        private Dictionary<string, EditSoundClip> _editSoundClipWindows = new Dictionary<string, EditSoundClip>();
-        public Dictionary<string, EditSoundClip> EditSoundClipWindows
+        public void EditClip(string id)
         {
-            get => _editSoundClipWindows;
-            set
-            {
-                if (value != _editSoundClipWindows)
-                {
-                    _editSoundClipWindows = value;
-                    OnPropertyChanged();
-                }
-            }
-        }
-
-        private Dictionary<string, EditOutputProfile> _editOutputProfileWindows = new Dictionary<string, EditOutputProfile>();
-        public Dictionary<string, EditOutputProfile> EditOutputProfileWindows
-        {
-            get => _editOutputProfileWindows;
-            set
-            {
-                if (value != _editOutputProfileWindows)
-                {
-                    _editOutputProfileWindows = value;
-                    OnPropertyChanged();
-                }
-            }
-        }
-
-        public void OpenEditOutputProfileWindow(string? Id = null)
-        {
-            if (Id != null && EditOutputProfileWindows.TryGetValue(Id, out EditOutputProfile? window))
-            {
-                if (window?.WindowState == WindowState.Minimized)
-                {
-                    window.WindowState = WindowState.Normal;
-                }
-                window?.Activate();
-            }
-            else
-            {
-                EditOutputProfile outputProf = new EditOutputProfile();
-                OutputProfile? profile = OutputProfileManager.GetOutputProfile(Id);
-
-                outputProf.DataContext = profile == null ? new EditOutputProfileViewModel() : new EditOutputProfileViewModel(profile);
-
-                if (windowSizesAndPositions.TryGetValue(EditOutputProfile.WindowId, out var info))
-                {
-                    SetAvailableWindowDetails(outputProf, info);
-                }
-
-                PixelPoint? pos = SoundClipListWindow?.Position ?? MainWindow?.Position;
-                if (pos != null)
-                {
-                    outputProf.Position = new PixelPoint(pos.Value.X + randomizer.Next(50, 100), pos.Value.Y + randomizer.Next(50, 100));
-                }
-
-                outputProf.Show();
-            }
-        }
-
-        public void OpenedEditOutputProfileWindow(string id, EditOutputProfile editOutputProfile)
-        {
-            if (!string.IsNullOrEmpty(id) && !EditOutputProfileWindows.ContainsKey(id))
-            {
-                EditOutputProfileWindows.Add(id, editOutputProfile);
-                OnPropertyChanged(nameof(EditOutputProfileWindows));
-            }
-        }
-
-        public void ClosedEditOutputProfileWindow(string Id)
-        {
-            if (!string.IsNullOrEmpty(Id) && EditOutputProfileWindows.ContainsKey(Id))
-            {
-                EditOutputProfileWindows.Remove(Id);
-                OnPropertyChanged(nameof(EditOutputProfileWindows));
-            }
-        }
-
-        public void OpenEditSoundClipWindow(string? id = null)
-        {
-            if (id != null && EditSoundClipWindows.TryGetValue(id, out EditSoundClip? window))
-            {
-                if (window?.WindowState == WindowState.Minimized)
-                {
-                    window.WindowState = WindowState.Normal;
-                }
-                window?.Activate();
-            }
-            else
-            {
-                Window sound = new EditSoundClip();
-                SoundClip? clip = SoundClipManager.GetClip(id);
-
-                sound.DataContext = clip == null ? new EditSoundClipViewModel() : new EditSoundClipViewModel(clip);
-
-                if (windowSizesAndPositions.TryGetValue(EditSoundClip.WindowId, out var info))
-                {
-                    SetAvailableWindowDetails(sound, info);
-                }
-
-                PixelPoint? pos = SoundClipListWindow?.Position ?? MainWindow?.Position;
-                if (pos != null)
-                {
-                    sound.Position = new PixelPoint(pos.Value.X + randomizer.Next(50, 100), pos.Value.Y + randomizer.Next(50, 100));
-                }
-
-                sound.Show();
-            }
-        }
-
-        public void OpenEditSoundClipWindow((int row, int col) addToCell)
-        {
-            Window sound = new EditSoundClip();
-            sound.DataContext = new EditSoundClipViewModel(addToCell);
-
-            PixelPoint? pos = MainWindow?.Position;
-            if (pos != null)
-            {
-                sound.Position = new PixelPoint(pos.Value.X + 50, pos.Value.Y + 50);
-            }
-
-            sound.Show();
-        }
-
-        public void OpenedEditSoundClipWindow(string? id, EditSoundClip editSoundClip)
-        {
-            if (!string.IsNullOrEmpty(id) && !EditSoundClipWindows.ContainsKey(id))
-            {
-                EditSoundClipWindows.Add(id, editSoundClip);
-                OnPropertyChanged(nameof(EditSoundClipWindows));
-            }
-        }
-
-        public void ClosedEditSoundClipWindow(string? id)
-        {
-            if (!string.IsNullOrEmpty(id) && EditSoundClipWindows.ContainsKey(id))
-            {
-                EditSoundClipWindows.Remove(id);
-                OnPropertyChanged(nameof(EditSoundClipWindows));
-            }
+            var clip = SoundClipManager.GetClip(id);
+            if (clip == null || MainWindow?.DataContext is not MainWindowViewModel viewModel) return;
+            viewModel.EditSound(clip);
+            MainWindow.Show();
+            if (MainWindow.WindowState == WindowState.Minimized) MainWindow.WindowState = WindowState.Normal;
+            MainWindow.Activate();
         }
 
         private MainWindow? _mainWindow = null;
@@ -247,62 +104,6 @@ namespace Amplitude.Helpers
             }
 
             _mainWindow = window;
-        }
-
-        private GlobalSettings? _globalSettingsWindow = null;
-        public GlobalSettings? GlobalSettingsWindow
-        {
-            get => _globalSettingsWindow;
-            set
-            {
-                if (value != _globalSettingsWindow)
-                {
-                    _globalSettingsWindow = value;
-                    OnPropertyChanged();
-                }
-            }
-        }
-
-        private ThemeSettings? _themeSettingsWindow = null;
-        public ThemeSettings? ThemeSettingsWindow
-        {
-            get => _themeSettingsWindow;
-            set
-            {
-                if (value != _themeSettingsWindow)
-                {
-                    _themeSettingsWindow = value;
-                    OnPropertyChanged();
-                }
-            }
-        }
-
-        private SoundClipList? _soundClipListWindow = null;
-        public SoundClipList? SoundClipListWindow
-        {
-            get => _soundClipListWindow;
-            set
-            {
-                if (value != _soundClipListWindow)
-                {
-                    _soundClipListWindow = value;
-                    OnPropertyChanged();
-                }
-            }
-        }
-
-        private About? _aboutWindow = null;
-        public About? AboutWindow
-        {
-            get => _aboutWindow;
-            set
-            {
-                if (value != _aboutWindow)
-                {
-                    _aboutWindow = value;
-                    OnPropertyChanged();
-                }
-            }
         }
 
         private WaylandHotkeysPrompt? _waylandHotkeysPromptWindow = null;
@@ -368,20 +169,6 @@ namespace Amplitude.Helpers
             ShowErrorListWindow();
         }
 
-        public void ShowErrorOutputProfile(OutputProfile profile, ErrorListViewModel.OutputProfileErrorType errorType, string? additionalData = null)
-        {
-            if (!Dispatcher.UIThread.CheckAccess())
-            {
-                Dispatcher.UIThread.InvokeAsync(() =>
-                {
-                    ShowErrorOutputProfile(profile, errorType, additionalData);
-                });
-                return;
-            }
-            ((ErrorListViewModel?)ErrorListWindow.DataContext)?.AddErrorOutputProfile(profile, errorType, additionalData);
-            ShowErrorListWindow();
-        }
-
         public void ShowErrorSoundClip(SoundClip clip, ErrorListViewModel.SoundClipErrorType errorType, string? additionalData = null)
         {
             if (!Dispatcher.UIThread.CheckAccess())
@@ -418,111 +205,6 @@ namespace Amplitude.Helpers
             }
         }
 
-        public void ShowSoundClipListWindow(PixelPoint? fallbackPosition = null)
-        {
-            if (SoundClipListWindow != null)
-            {
-                if (SoundClipListWindow.WindowState == WindowState.Minimized)
-                {
-                    SoundClipListWindow.WindowState = WindowState.Normal;
-                }
-                SoundClipListWindow.Activate();
-            }
-            else
-            {
-                SoundClipListWindow = new SoundClipList
-                {
-                    DataContext = new SoundClipListViewModel(),
-                };
-                if (windowSizesAndPositions.TryGetValue(SoundClipList.WindowId, out var soundClipsInfo))
-                {
-                    SetAvailableWindowDetails(SoundClipListWindow, soundClipsInfo);
-                }
-                if (fallbackPosition != null && soundClipsInfo?.WindowPosition == null)
-                {
-                    SoundClipListWindow.Position = fallbackPosition.Value;
-                }
-                SoundClipListWindow.Show();
-            }
-        }
-
-        public void ShowGlobalSettingsWindow(PixelPoint? fallbackPosition = null)
-        {
-            if (GlobalSettingsWindow != null)
-            {
-                if (GlobalSettingsWindow.WindowState == WindowState.Minimized)
-                {
-                    GlobalSettingsWindow.WindowState = WindowState.Normal;
-                }
-                GlobalSettingsWindow.Activate();
-            }
-            else
-            {
-                GlobalSettingsWindow = new GlobalSettings
-                {
-                    DataContext = new GlobalSettingsViewModel(),
-                };
-                if (windowSizesAndPositions.TryGetValue(GlobalSettings.WindowId, out var info))
-                {
-                    SetAvailableWindowDetails(GlobalSettingsWindow, info);
-                }
-                if (fallbackPosition != null && info?.WindowPosition == null)
-                {
-                    GlobalSettingsWindow.Position = (PixelPoint)fallbackPosition;
-                }
-                GlobalSettingsWindow.Show();
-            }
-        }
-
-        public void ShowThemeSettingsWindow(PixelPoint? fallbackPosition = null)
-        {
-            if (ThemeSettingsWindow != null)
-            {
-                if (ThemeSettingsWindow.WindowState == WindowState.Minimized)
-                {
-                    ThemeSettingsWindow.WindowState = WindowState.Normal;
-                }
-                ThemeSettingsWindow.Activate();
-            }
-            else
-            {
-                ThemeSettingsWindow = new ThemeSettings
-                {
-                    DataContext = new ThemeSettingsViewModel(),
-                };
-                if (windowSizesAndPositions.TryGetValue(ThemeSettings.WindowId, out var info))
-                {
-                    SetAvailableWindowDetails(ThemeSettingsWindow, info);
-                }
-                if (fallbackPosition != null && info?.WindowPosition == null)
-                {
-                    ThemeSettingsWindow.Position = (PixelPoint)fallbackPosition;
-                }
-                ThemeSettingsWindow.Show();
-            }
-        }
-
-        public void ShowAboutWindow(PixelPoint? desiredPosition = null)
-        {
-            if (AboutWindow != null)
-            {
-                if (AboutWindow.WindowState == WindowState.Minimized)
-                {
-                    AboutWindow.WindowState = WindowState.Normal;
-                }
-                AboutWindow.Activate();
-            }
-            else
-            {
-                AboutWindow = new About();
-                if (desiredPosition != null)
-                {
-                    AboutWindow.Position = (PixelPoint)desiredPosition;
-                }
-                AboutWindow.Show();
-            }
-        }
-
         public void WindowSizesOrPositionsChanged()
         {
             if (!windowPositionAndScaleTimer.Enabled)
@@ -544,21 +226,6 @@ namespace Amplitude.Helpers
                 {
                     windowSizesAndPositions[MainWindow.WindowId] = dict[MainWindow.WindowId];
 
-                    if (SoundClipListWindow != null)
-                    {
-                        windowSizesAndPositions[SoundClipList.WindowId] = dict[SoundClipList.WindowId];
-                    }
-
-                    if (GlobalSettingsWindow != null)
-                    {
-                        windowSizesAndPositions[GlobalSettings.WindowId] = dict[GlobalSettings.WindowId];
-                    }
-
-                    if (EditSoundClipWindows.Any())
-                    {
-                        windowSizesAndPositions[EditSoundClip.WindowId] = dict[EditSoundClip.WindowId];
-                    }
-
                     try
                     {
                         var json = JsonIoManager.ConvertObjectsToJSON(windowSizesAndPositions);
@@ -576,20 +243,9 @@ namespace Amplitude.Helpers
                 return Dispatcher.UIThread.InvokeAsync(CaptureWindowSizesAndPositions).Result;
             }
 
-            var soundClips = new WindowSizeAndPosition(null, null, null);
-            if (EditSoundClipWindows.Any())
-            {
-                var lastTouchedWindow = EditSoundClipWindows.OrderByDescending(s => s.Value.lastTouchedTime).First().Value;
-                var maxHeight = lastTouchedWindow.Height;
-                var maxWidth = lastTouchedWindow.Width;
-                soundClips = new WindowSizeAndPosition(null, maxHeight, maxWidth);
-            }
             return new Dictionary<string, WindowSizeAndPosition>()
             {
                 { MainWindow.WindowId, new WindowSizeAndPosition(MainWindow?.Position, MainWindow?.Height, MainWindow?.Width) },
-                { SoundClipList.WindowId, new WindowSizeAndPosition(SoundClipListWindow?.Position, SoundClipListWindow?.Height, SoundClipListWindow?.Width) },
-                { GlobalSettings.WindowId, new WindowSizeAndPosition(null, GlobalSettingsWindow?.Height, GlobalSettingsWindow?.Width) },
-                { EditSoundClip.WindowId, soundClips },
             };
         }
 
@@ -613,22 +269,6 @@ namespace Amplitude.Helpers
                 }
             }
         }
-        private void SetAvailableWindowDetails(Window window, WindowSizeAndPosition info)
-        {
-            if (info.WindowPosition != null)
-            {
-                window.Position = info.WindowPosition.ToPixelPoint();
-            }
-            if (info.Height.HasValue)
-            {
-                window.Height = info.Height.Value;
-            }
-            if (info.Width.HasValue)
-            {
-                window.Width = info.Width.Value;
-            }
-        }
-
         public void ClearWindowSizesAndPositions()
         {
             if (!Dispatcher.UIThread.CheckAccess())
@@ -646,20 +286,7 @@ namespace Amplitude.Helpers
                 }
                 catch { }
             }
-
-            foreach (Window win in EditSoundClipWindows.Values)
-            {
-                win.Close();
-            }
-            EditSoundClipWindows.Clear();
-
-            SoundClipListWindow?.Close();
-            AboutWindow?.Close();
-            GlobalSettingsWindow?.Close();
-            ThemeSettingsWindow?.Close();
         }
-
-        private (double height, double width) lastMainWindowSize;
 
         private void WindowPositionAndScaleTimerElapsed(object? sender, ElapsedEventArgs e)
         {
@@ -670,17 +297,6 @@ namespace Amplitude.Helpers
                     WindowPositionAndScaleTimerElapsed(sender, e);
                 });
                 return;
-            }
-
-            if (MainWindow != null)
-            {
-                var newWindowSize = MainWindow.WindowSize;
-
-                if (ConfigManager.Config.AutoScaleTilesToWindow && lastMainWindowSize != newWindowSize)
-                {
-                    lastMainWindowSize = newWindowSize;
-                    SoundClipManager.RescaleAllBackgroundImages();
-                }
             }
 
             SaveWindowSizesAndPositions();

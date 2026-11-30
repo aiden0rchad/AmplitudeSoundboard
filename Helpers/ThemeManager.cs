@@ -100,36 +100,10 @@ namespace Amplitude.Helpers
             MaterialOpacity = DefaultDarkWindowBackgroundOpacity
         };
 
-        public static string[] ThemesBaseList =>
-        [
-            Localization.Localizer.Instance["DarkTheme"],
-            Localization.Localizer.Instance["LightTheme"],
-        ];
-
         public FontFamily TitleFont => FontFamily.Parse("avares://amplitude_soundboard/Assets/Fonts/JosefinSans/#Josefin Sans");
         public FontFamily BodyFont => FontFamily.Parse("avares://amplitude_soundboard/Assets/Fonts/OpenSans/#Open Sans");
 
-        public Bitmap ArrowLeft => GetBitmap(folder + "/ArrowLeft.png");
-        public Bitmap ArrowRight => GetBitmap(folder + "/ArrowRight.png");
-        public Bitmap FileBrowse => GetBitmap(folder + "/FileBrowse.png");
-        public Bitmap Keyboard => GetBitmap(folder + "/Keyboard.png");
-        public Bitmap Settings => GetBitmap(folder + "/Settings.png");
-        public Bitmap Play => GetBitmap(folder + "/Play.png");
-        public Bitmap Clipboard => GetBitmap(folder + "/Clipboard.png");
-        public Bitmap SoundClipList => GetBitmap(folder + "/SoundClipList.png");
-        public Bitmap StopSound => GetBitmap(folder + "/StopSound.png");
-        public Bitmap Info => GetBitmap(folder + "/Info.png");
-        public Bitmap Save => GetBitmap(folder + "/Save.png");
-        public Bitmap Delete => GetBitmap(folder + "/Delete.png");
-        public Bitmap AddAudio => GetBitmap(folder + "/AddAudio.png");
-        public Bitmap Plus => GetBitmap(folder + "/Plus.png");
-        public Bitmap Minus => GetBitmap(folder + "/Minus.png");
-        public Bitmap ClearCache => GetBitmap(folder + "/ClearCache.png");
         public Bitmap LaunchItem => GetBitmap(folder + "/LaunchItem.png");
-        public Bitmap RemoveItem => GetBitmap(folder + "/Remove.png");
-        public Bitmap AddToQueue => GetBitmap(folder + "/AddToQueue.png");
-        public Bitmap Language => GetBitmap(folder + "/Language.png");
-        public Bitmap Reset => GetBitmap(folder + "/Reset.png");
 
         private string folder
         {
@@ -172,45 +146,10 @@ namespace Amplitude.Helpers
 
             Theme.RefreshAcrylic();
             OnPropertyChanged(nameof(Theme));
-            OnPropertyChanged(nameof(ArrowLeft));
-            OnPropertyChanged(nameof(ArrowRight));
-            OnPropertyChanged(nameof(FileBrowse));
-            OnPropertyChanged(nameof(Keyboard));
-            OnPropertyChanged(nameof(Settings));
-            OnPropertyChanged(nameof(Play));
-            OnPropertyChanged(nameof(Clipboard));
-            OnPropertyChanged(nameof(SoundClipList));
-            OnPropertyChanged(nameof(StopSound));
-            OnPropertyChanged(nameof(Info));
-            OnPropertyChanged(nameof(Save));
-            OnPropertyChanged(nameof(Delete));
-            OnPropertyChanged(nameof(AddAudio));
-            OnPropertyChanged(nameof(Plus));
-            OnPropertyChanged(nameof(Minus));
-            OnPropertyChanged(nameof(ClearCache));
             OnPropertyChanged(nameof(LaunchItem));
-            OnPropertyChanged(nameof(RemoveItem));
-            OnPropertyChanged(nameof(AddToQueue));
-            OnPropertyChanged(nameof(Language));
-            OnPropertyChanged(nameof(Reset));
         }
 
 
-
-        public void SaveAndOverwriteTheme(Theme theme)
-        {
-            try
-            {
-                var json = JsonIoManager.ConvertObjectsToJSON(theme);
-                JsonIoManager.SaveJSONToFile(THEME_FILE_LOCATION, json);
-                _theme = theme;
-            }
-            catch (Exception e)
-            {
-                WindowManager.ShowErrorString(e.Message);
-            }
-            OnPropertyChanged(nameof(Theme));
-        }
 
         private Theme? RetrieveThemeFromFile()
         {

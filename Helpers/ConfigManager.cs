@@ -21,9 +21,7 @@
 
 using Amplitude.Localization;
 using Amplitude.Models;
-using Amplitude.ViewModels;
 using System;
-using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
@@ -38,12 +36,10 @@ namespace Amplitude.Helpers
         private readonly HotkeysManager _hotkeysManager;
         private readonly JsonIoManager _jsonIoManager;
         private readonly Lazy<WindowManager> _windowManager;
-        private readonly Lazy<SoundClipManager> _soundClipManager;
 
         private HotkeysManager HotkeysManager => _hotkeysManager;
         private JsonIoManager JsonIoManager => _jsonIoManager;
         private WindowManager WindowManager => _windowManager.Value;
-        private SoundClipManager SoundClipManager => _soundClipManager.Value;
 
         private Config _config;
         private string registeredStopHotkey = "";
@@ -51,12 +47,11 @@ namespace Amplitude.Helpers
 
         private const string CONFIG_FILE_LOCATION = "options.json";
 
-        public ConfigManager(HotkeysManager hotkeysManager, JsonIoManager jsonIoManager, Lazy<WindowManager> windowManager, Lazy<SoundClipManager> soundClipManager)
+        public ConfigManager(HotkeysManager hotkeysManager, JsonIoManager jsonIoManager, Lazy<WindowManager> windowManager)
         {
             _hotkeysManager = hotkeysManager;
             _jsonIoManager = jsonIoManager;
             _windowManager = windowManager;
-            _soundClipManager = soundClipManager;
             var retrievedConfig = RetrieveConfigFromFile();
 
             if (retrievedConfig != null)
@@ -92,15 +87,6 @@ namespace Amplitude.Helpers
         {
             try
             {
-                config.ValidateAndCorrectGridLayoutSettings();
-
-                if (_config.GridRows != config.GridRows
-                    || _config.GridColumns != config.GridColumns
-                    || _config.GridTileHeight != config.GridTileHeight
-                    || _config.GridTileWidth != config.GridTileWidth)
-                {
-                    config.ApplyGridSizing();
-                }
                 if (registeredStopHotkey != config.GlobalKillAudioHotkey)
                 {
                     HotkeysManager.RemoveHotkey(HotkeysManager.MASTER_STOP_SOUND_HOTKEY, registeredStopHotkey);
@@ -121,7 +107,6 @@ namespace Amplitude.Helpers
                 WindowManager.ShowErrorString(e.Message);
             }
             OnPropertyChanged(nameof(Config));
-            SoundClipManager.RescaleAllBackgroundImages();
         }
 
         public Config? RetrieveConfigFromFile()
@@ -139,40 +124,6 @@ namespace Amplitude.Helpers
                 WindowManager.ShowErrorString(e.Message);
             }
             return null;
-        }
-
-        public List<GridItemRow> GetGridLayout()
-        {
-            List<GridItemRow> list = [];
-            for (int row = 0; row < Config.GridSoundClipIds.Length; row++)
-            {
-                GridItemRow rowItem = new();
-
-                if (Config.GridSoundClipIds[row] == null)
-                {
-                    for (int col = 0; col < Config.GridColumns; col++)
-                    {
-                        rowItem.List.Add(new SoundBoardGridItemViewModel(null, row, col));
-                    }
-                }
-                else
-                {
-                    for (int col = 0; col < Config.GridSoundClipIds[row].Length; col++)
-                    {
-                        rowItem.List.Add(new SoundBoardGridItemViewModel(Config.GridSoundClipIds[row][col], row, col));
-                    }
-                }
-
-                list.Add(rowItem);
-            }
-            return list;
-        }
-
-        public void ComputeGridTileSizes()
-        {
-            // Legacy tile/image sizes remain valid without the retired grid view.
-            Config.ActualTileHeight = Config.GridTileHeight ?? 100;
-            Config.ActualTileWidth = Config.GridTileWidth ?? 100;
         }
 
         public event PropertyChangedEventHandler? PropertyChanged;

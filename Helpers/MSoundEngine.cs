@@ -56,7 +56,8 @@ public sealed class MSoundEngine : ISoundEngine
     public ObservableCollection<PlayingClip> CurrentlyPlaying { get; } = [];
     public ObservableCollection<SoundClip> Queued { get; } = [];
     public List<string> OutputDeviceListWithoutGlobal { get; private set; } = [ISoundEngine.DEFAULT_DEVICE_NAME];
-    public List<string> OutputDeviceListWithGlobal => [ISoundEngine.GLOBAL_DEFAULT_DEVICE_NAME, .. OutputDeviceListWithoutGlobal];
+    private const string LegacyDefaultDeviceName = "Global setting";
+    public List<string> OutputDeviceListWithGlobal => [LegacyDefaultDeviceName, .. OutputDeviceListWithoutGlobal];
     public List<string> InputDeviceList { get; private set; } = [ISoundEngine.DEFAULT_DEVICE_NAME];
     public bool IsBlackHoleInstalled => OutputDeviceListWithoutGlobal.Any(IsBlackHole);
     public DiscordRouteStatus DiscordStatus { get; private set; }
@@ -161,7 +162,7 @@ public sealed class MSoundEngine : ISoundEngine
 
     private int? ResolveOutput(string name)
     {
-        if (name == ISoundEngine.DEFAULT_DEVICE_NAME || name == ISoundEngine.GLOBAL_DEFAULT_DEVICE_NAME || name == "System default")
+        if (name == ISoundEngine.DEFAULT_DEVICE_NAME || name == LegacyDefaultDeviceName || name == "System default")
         {
             for (int i = 1; Bass.GetDeviceInfo(i, out DeviceInfo info); i++)
                 if (info.IsEnabled && info.IsDefault) return i;
@@ -473,7 +474,6 @@ public sealed class MSoundEngine : ISoundEngine
         Queued.Clear();
         foreach (var clip in CurrentlyPlaying.ToArray()) clip.StopPlayback();
     });
-    public void CheckDeviceExistsAndGenerateErrors(OutputProfile profile) { } // Legacy profiles no longer route playback.
 
     private static float Peak(int packed) => packed == -1 ? 0 : Math.Clamp(Math.Max(packed & 65535, (packed >> 16) & 65535) / 32768f, 0, 1);
     public MixerLevels GetLevels()

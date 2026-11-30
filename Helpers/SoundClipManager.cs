@@ -24,13 +24,11 @@ using AmplitudeSoundboard;
 using Splat;
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
-using System.Threading.Tasks;
 
 namespace Amplitude.Helpers
 {
@@ -39,81 +37,25 @@ namespace Amplitude.Helpers
 
     public class SoundClipManager : INotifyPropertyChanged
     {
-        private readonly OutputProfileManager _outputProfileManager;
         private readonly Lazy<HotkeysManager> _hotkeysManager;
         private readonly Lazy<WindowManager> _windowManager;
-        private readonly ISoundEngine _soundEngine;
         private readonly JsonIoManager _jsonIoManager;
 
-        private OutputProfileManager OutputProfileManager => _outputProfileManager;
         private HotkeysManager HotkeysManager => _hotkeysManager.Value;
         private WindowManager WindowManager => _windowManager.Value;
-        private ISoundEngine SoundEngine => _soundEngine;
         private JsonIoManager JsonIoManager => _jsonIoManager;
 
         private const string SOUNDCLIPS_FILE = "soundclips.json";
-
-        private string _soundClipListFilter = "";
-        public string SoundClipListFilter
-        {
-            get => _soundClipListFilter;
-            set
-            {
-                if (value != _soundClipListFilter)
-                {
-                    _soundClipListFilter = value;
-                    OnPropertyChanged();
-                    OnPropertyChanged(nameof(FilteredSoundClipList));
-                }
-            }
-        }
-
-        public List<SoundClip> FilteredSoundClipList
-        {
-            get
-            {
-                if (string.IsNullOrEmpty(SoundClipListFilter.Trim()))
-                {
-                    return _soundClips.Values.OrderBy(c => c.Name).ToList();
-                }
-                else
-                {
-                    return _soundClips.Values.Where(c => c.Name.ToLowerInvariant().Contains(SoundClipListFilter.Trim().ToLowerInvariant())).OrderBy(c => c.Name).ToList();
-                }
-            }
-        }
-
-        private string _copiedClipId = "";
-        public string CopiedClipId
-        {
-            get => _copiedClipId;
-            set
-            {
-                if (value != _copiedClipId)
-                {
-                    _copiedClipId = value;
-                    OnPropertyChanged();
-                }
-            }
-        }
 
         private const string alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
         private Dictionary<string, SoundClip> _soundClips;
         public Dictionary<string, SoundClip> SoundClips => _soundClips;
 
-        public async void RescaleAllBackgroundImages()
+        public SoundClipManager(Lazy<HotkeysManager> hotkeysManager, Lazy<WindowManager> windowManager, JsonIoManager jsonIoManager)
         {
-            var rescaleTasks = SoundClips.Values.Select(clip => clip.SetAndRescaleBackgroundImage()).ToArray();
-            await Task.WhenAll(rescaleTasks);
-        }
-
-        public SoundClipManager(OutputProfileManager outputProfileManager, Lazy<HotkeysManager> hotkeysManager, Lazy<WindowManager> windowManager, ISoundEngine soundEngine, JsonIoManager jsonIoManager)
-        {
-            _outputProfileManager = outputProfileManager;
             _hotkeysManager = hotkeysManager;
             _windowManager = windowManager;
-            _soundEngine = soundEngine;
             _jsonIoManager = jsonIoManager;
 
             Dictionary<string, SoundClip>? retrievedClips = RetrieveSavedSoundClips();
@@ -145,12 +87,6 @@ namespace Amplitude.Helpers
             {
                 item.Value.InitializeId(item.Key);
 
-                if (item.Value.OutputSettings.Any())
-                {
-                    item.Value.OutputProfileId = OutputProfileManager.FindOrCreateIdOfSimilarOutputProfile(item.Value.OutputSettings);
-                    item.Value.OutputSettings = new ObservableCollection<OutputSettings>();
-                }
-
                 ValidateSoundClip(item.Value);
                 RegisterSoundClipHotkey(item.Value);
             }
@@ -174,19 +110,6 @@ namespace Amplitude.Helpers
             if (!string.IsNullOrEmpty(clip.ImageFilePath) && !File.Exists(clip.ImageFilePath))
             {
                 WindowManager.ShowErrorSoundClip(clip, ViewModels.ErrorListViewModel.SoundClipErrorType.MISSING_IMAGE_FILE);
-            }
-
-            var profile = OutputProfileManager.GetOutputProfile(clip.OutputProfileId);
-            if (profile == null)
-            {
-                clip.OutputProfileId = OutputProfileManager.DEFAULT_OUTPUTPROFILE;
-                profile = OutputProfileManager.GetOutputProfile(clip.OutputProfileId);
-            }
-
-            OutputProfileManager.ValidateOutputProfile(profile);
-            if (profile != null)
-            {
-                SoundEngine.CheckDeviceExistsAndGenerateErrors(profile);
             }
         }
 
@@ -229,7 +152,6 @@ namespace Amplitude.Helpers
             ValidateSoundClip(clip);
             StoreSavedSoundClips();
             SynchronizeBoardOrder();
-            OnPropertyChanged(nameof(FilteredSoundClipList));
             OnPropertyChanged(nameof(SoundClips));
         }
 
@@ -248,7 +170,6 @@ namespace Amplitude.Helpers
                 SynchronizeBoardOrder();
 
                 StoreSavedSoundClips();
-                OnPropertyChanged(nameof(FilteredSoundClipList));
                 OnPropertyChanged(nameof(SoundClips));
             }
         }

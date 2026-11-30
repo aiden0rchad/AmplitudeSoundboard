@@ -329,7 +329,7 @@ public sealed class MainWindowViewModel : ViewModelBase
     public void Duplicate(SoundClip clip)
     {
         SoundClipManager.SaveClip(new SoundClip { Name = clip.Name + " copy", AudioFilePath = clip.AudioFilePath, ImageFilePath = clip.ImageFilePath,
-            Color = clip.Color, Volume = clip.Volume, LoopClip = clip.LoopClip, OutputProfileId = clip.OutputProfileId });
+            Color = clip.Color, Volume = clip.Volume, LoopClip = clip.LoopClip });
     }
     public void RefreshDevices() => SoundEngine.RefreshDevices();
     public void UseBlackHole()

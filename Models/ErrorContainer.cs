@@ -29,8 +29,6 @@ namespace Amplitude.Models
         public string ErrorMessage { get; set; } = "";
         public bool LinkedSoundClip { get; set; } = false;
         public string SoundClipId { get; set; } = "";
-        public bool LinkedOutputProfile { get; set; } = false;
-        public string OutputProfileId { get; set; } = "";
 
         public ErrorContainer(string errorMessage)
         {
@@ -47,29 +45,9 @@ namespace Amplitude.Models
             }
         }
 
-        public ErrorContainer(string errorMessage, OutputProfile profile)
+        public void EditClip()
         {
-            this.ErrorMessage = errorMessage;
-            if (!string.IsNullOrEmpty(profile?.Id))
-            {
-                this.LinkedOutputProfile = true;
-                this.OutputProfileId = profile.Id;
-            }
-        }
-
-        public void OpenEditSoundClipWindow()
-        {
-            if (Locator.Current.GetService<SoundClipManager>()!.GetClip(SoundClipId) != null)
-            {
-                Locator.Current.GetService<WindowManager>()!.OpenEditSoundClipWindow(SoundClipId);
-            }
-        }
-        public void OpenEditOutputProfileWindow()
-        {
-            if (Locator.Current.GetService<OutputProfileManager>()!.GetOutputProfile(OutputProfileId) != null)
-            {
-                Locator.Current.GetService<WindowManager>()!.OpenEditOutputProfileWindow(OutputProfileId);
-            }
+            Locator.Current.GetService<WindowManager>()!.EditClip(SoundClipId);
         }
     }
 }

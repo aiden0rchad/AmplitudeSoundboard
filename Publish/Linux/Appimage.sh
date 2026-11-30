@@ -1,5 +1,7 @@
 #!/bin/bash
 
+export DOTNET_CLI_TELEMETRY_OPTOUT=1
+
 echo 'Copyright 2020-2026 dan0v
 
 Licensed under the Apache License, Version 2.0 (the "License");

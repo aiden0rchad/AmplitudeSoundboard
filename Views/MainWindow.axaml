@@ -48,7 +48,7 @@
                         <TextBlock Text="Amplitude" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,16,0">
-                        <TextBox Classes="search" Watermark="Search sounds" Text="{Binding Search}" IsVisible="{Binding BoardVisible}" AutomationProperties.Name="Search sounds"/>
+                        <TextBox Classes="search" PlaceholderText="Search sounds" Text="{Binding Search}" IsVisible="{Binding BoardVisible}" AutomationProperties.Name="Search sounds"/>
                         <Button Classes="ghost" Background="{StaticResource Surface}" CornerRadius="999" Foreground="{Binding StatusBrush}" FontSize="11" Content="{Binding StatusText}" Command="{Binding OpenSetup}" Padding="10,7"/>
                         <Button Classes="ghost icon" Command="{Binding OpenSettings}" ToolTip.Tip="Settings" AutomationProperties.Name="Settings">
                             <Path Data="{StaticResource GearIcon}" Stroke="{StaticResource TextMuted}" StrokeThickness="1.7" Stretch="Uniform"/>

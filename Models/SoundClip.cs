@@ -20,16 +20,11 @@
 */
 
 using Amplitude.Helpers;
-using Avalonia;
-using Avalonia.Media.Imaging;
-using Avalonia.Threading;
 using Splat;
 using System;
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
-using System.Threading.Tasks;
 
 namespace Amplitude.Models
 {
@@ -80,7 +75,6 @@ namespace Amplitude.Models
                     _hotkey = value;
                 }
                 OnPropertyChanged(); // Alert even if not changed
-                OnPropertyChanged(nameof(PlayAudioTooltip));
             }
         }
 
@@ -107,21 +101,6 @@ namespace Amplitude.Models
                 if (value != _imageFilePath)
                 {
                     _imageFilePath = value;
-                    OnPropertyChanged();
-                    SetAndRescaleBackgroundImage(true).Wait();
-                }
-            }
-        }
-
-        private bool _nameVisibleOnGridTile = true;
-        public bool NameVisibleOnGridTile
-        {
-            get => _nameVisibleOnGridTile;
-            set
-            {
-                if (value != _nameVisibleOnGridTile)
-                {
-                    _nameVisibleOnGridTile = value;
                     OnPropertyChanged();
                 }
             }
@@ -155,138 +134,16 @@ namespace Amplitude.Models
             }
         }
 
-        [JsonIgnore(Condition = JsonIgnoreCondition.Always)]
-        public ObservableCollection<OutputSettings> OutputSettingsFromProfile => Locator.Current.GetService<OutputProfileManager>()!.GetOutputProfile(OutputProfileId)?.OutputSettings ?? [];
-
-        private ObservableCollection<OutputSettings> _outputSettings = [];
-        [Obsolete]
-        public ObservableCollection<OutputSettings> OutputSettings
-        {
-            get => _outputSettings;
-            set
-            {
-                if (value != _outputSettings)
-                {
-                    _outputSettings = value;
-                }
-            }
-        }
-
-        private string _outputProfileId = OutputProfileManager.DEFAULT_OUTPUTPROFILE;
-        public string OutputProfileId
-        {
-            get => _outputProfileId;
-            set
-            {
-                if (value != _outputProfileId)
-                {
-                    _outputProfileId = value;
-                    OnPropertyChanged();
-                    OnPropertyChanged(nameof(OutputSettingsFromProfile));
-                }
-            }
-        }
-
-        private string _id = null;
+        private string _id = "";
         // Do not write to JSON, since it is stored in dictionary anyway
         [JsonIgnore(Condition = JsonIgnoreCondition.Always)]
         public string Id => _id;
-
-        private Bitmap? _backgroundImage = null;
-        [JsonIgnore(Condition = JsonIgnoreCondition.Always)]
-        public Bitmap? BackgroundImage => _backgroundImage;
-
-        private bool _loadBackgroundImage = false;
-        [JsonIgnore(Condition = JsonIgnoreCondition.Always)]
-        public bool LoadBackgroundImage
-        {
-            get => _loadBackgroundImage;
-            set
-            {
-                if (value != _loadBackgroundImage)
-                {
-                    _loadBackgroundImage = value;
-                    OnPropertyChanged();
-                    SetAndRescaleBackgroundImage().Wait();
-                }
-            }
-        }
-
-        [JsonIgnore(Condition = JsonIgnoreCondition.Always)]
-        public string? PlayAudioTooltip => string.IsNullOrEmpty(Id) ? null : string.IsNullOrEmpty(Hotkey) ? Localization.Localizer.Instance["PlaySound"] : Localization.Localizer.Instance["PlaySound"] + ": " + Hotkey;
 
         public SoundClip() { }
 
         public void PlayAudio()
         {
             Locator.Current.GetService<ISoundEngine>()!.Play(this);
-        }
-
-        public void AddAudioToQueue()
-        {
-            Locator.Current.GetService<ISoundEngine>()!.AddToQueue(this);
-        }
-
-        public void CopySoundClipId()
-        {
-            Locator.Current.GetService<SoundClipManager>()!.CopiedClipId = Id;
-        }
-
-        public void OpenEditSoundClipWindow()
-        {
-            Locator.Current.GetService<WindowManager>()!.OpenEditSoundClipWindow(Id);
-        }
-
-        public async Task SetAndRescaleBackgroundImage(bool forceUpdate = false)
-        {
-            if (LoadBackgroundImage && BrowseIO.ValidImage(_imageFilePath, false))
-            {
-                double intendedHeight = Locator.Current.GetService<ConfigManager>()!.Config.DesiredImageHeight;
-                double intendedWidth = Locator.Current.GetService<ConfigManager>()!.Config.DesiredImageWidth;
-
-                if (!forceUpdate && _backgroundImage != null)
-                {
-                    double currentWidth = _backgroundImage.PixelSize.Width;
-                    double currentHeight = _backgroundImage.PixelSize.Height;
-
-                    if (intendedHeight == currentHeight || intendedWidth == currentWidth)
-                    {
-                        return;
-                    }
-                }
-
-                var newImage = new Bitmap(_imageFilePath);
-                double imageWidth = newImage.PixelSize.Width;
-                double imageHeight = newImage.PixelSize.Height;
-
-                double scaleFactor = intendedWidth > intendedHeight ? imageWidth / intendedWidth : imageHeight / intendedHeight;
-                scaleFactor /= Locator.Current.GetService<WindowManager>()!.DesktopScaling;
-                try
-                {
-                    _backgroundImage = newImage.CreateScaledBitmap(new PixelSize((int)(imageWidth / scaleFactor), (int)(imageHeight / scaleFactor)), BitmapInterpolationMode.HighQuality);
-                    newImage.Dispose();
-                }
-                catch (Exception e)
-                {
-                    _backgroundImage = null;
-                    Locator.Current.GetService<WindowManager>()!.ShowErrorString(e.Message);
-                }
-            }
-            else
-            {
-                _backgroundImage = null;
-            }
-
-            if (!Dispatcher.UIThread.CheckAccess())
-            {
-                await Dispatcher.UIThread.InvokeAsync(() =>
-                {
-                    OnPropertyChanged(nameof(BackgroundImage));
-                });
-                return;
-            }
-
-            OnPropertyChanged(nameof(BackgroundImage));
         }
 
         public SoundClip ShallowCopy()
