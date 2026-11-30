@@ -246,3 +246,6 @@ _Pvt_Extensions
 .paket/paket.exe
 Publish/Linux/Sources/appimagetool-x86_64.AppImage
 Publish/MacOS/Icon.icns
+
+# Local build home for sandboxed builds
+.dotnet-home/
