@@ -46,6 +46,8 @@
     <PackageReference Include="ReactiveUI.Avalonia" Version="12.1.4" />
     <PackageReference Include="ReactiveUI.Avalonia.Microsoft.Extensions.DependencyInjection" Version="12.1.4" />
     <PackageReference Include="SharpHook" Version="8.0.1" />
+    <!-- Disable Avalonia build-time telemetry (AvaloniaStats MSBuild task) -->
+    <PackageReference Include="Avalonia.BuildServices" Version="11.3.2" ExcludeAssets="all" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <Compile Update="Localization\Language.Designer.cs">
@@ -55,9 +57,6 @@
     </Compile>
     <Compile Update="Views\EditOutputProfile.axaml.cs">
       <DependentUpon>EditOutputProfile.axaml</DependentUpon>
-    </Compile>
-    <Compile Update="Views\UpdatePrompt.axaml.cs">
-      <DependentUpon>UpdatePrompt.axaml</DependentUpon>
     </Compile>
     <Compile Update="Views\WaylandHotkeysPrompt.axaml.cs">
       <DependentUpon>WaylandHotkeysPrompt.axaml</DependentUpon>
@@ -203,7 +202,7 @@
     <ItemGroup>
       <VersionNumber Include="$([System.Text.RegularExpressions.Regex]::Replace(&quot;%(Targets.Version)&quot;, &quot;^(.+?)(\.0+)$&quot;, &quot;$1&quot;))" />
     </ItemGroup>
-    <Exec Command="echo @(VersionNumber) &gt; $(ProjectDir)Publish/version.txt" />
+    <Exec Command="echo @(VersionNumber) &gt; &quot;$(ProjectDir)Publish/version.txt&quot;" />
   </Target>
 
 </Project>

@@ -30,7 +30,6 @@ using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
-using System.Net.Http;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
@@ -76,12 +75,6 @@ namespace AmplitudeSoundboard
             }
         }
 
-        public const string VERSION_CHECK_URL = "https://github.com/dan0v/AmplitudeSoundboard/releases/latest/download/version.txt";
-        public const string DOWNLOAD_WIN_URL = "https://github.com/dan0v/AmplitudeSoundboard/releases/latest/download/Amplitude_Soundboard_win_x86_64.zip";
-        public const string DOWNLOAD_MACOS_URL = "https://github.com/dan0v/AmplitudeSoundboard/releases/latest/download/Amplitude_Soundboard_macOS_x86_64.tar.gz";
-        public const string DOWNLOAD_LINUX_URL = "https://github.com/dan0v/AmplitudeSoundboard/releases/latest/download/Amplitude_Soundboard-x86_64.AppImage";
-        public const string RELEASES_PAGE = "https://github.com/dan0v/AmplitudeSoundboard/releases/latest/";
-
         public override void Initialize()
         {
             AvaloniaXamlLoader.Load(this);
@@ -115,7 +108,6 @@ namespace AmplitudeSoundboard
 #if Windows
                 Task.Run(CleanupOldFiles);
 #endif
-                CheckForUpdates();
 #endif
             }
 
@@ -142,33 +134,6 @@ namespace AmplitudeSoundboard
                 if (File.Exists(oldFilePath))
                 {
                     File.Delete(oldFilePath);
-                }
-            }
-            catch (Exception e)
-            {
-                Debug.WriteLine(e);
-            }
-        }
-
-        private async void CheckForUpdates()
-        {
-            var configManager = Locator.Current.GetService<ConfigManager>()!;
-            if (!configManager.Config.CheckForUpdates)
-            {
-                return;
-            }
-
-            try
-            {
-                HttpResponseMessage response = await new HttpClient().GetAsync(VERSION_CHECK_URL);
-                response.EnsureSuccessStatusCode();
-                string newVer = await response.Content.ReadAsStringAsync();
-                newVer = newVer.Trim();
-                if (!string.IsNullOrEmpty(newVer) && newVer != VERSION.Trim())
-                {
-                    UpdatePrompt updateDialog = new UpdatePrompt(newVer);
-                    updateDialog.Show();
-                    updateDialog.Activate();
                 }
             }
             catch (Exception e)
