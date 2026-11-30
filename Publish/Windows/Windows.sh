@@ -21,7 +21,7 @@ ORIGIN="$(pwd)"
 cd "../.."
 
 # RUN IN POWERSHELL
-dotnet publish -r win-x64 -c Release -p:SelfContained=True -p:IncludeAllContentForSelfExtract=True -p:PublishSingleFile=True -o bin/Release/net10.0/publishWin
+dotnet publish AmplitudeSoundboard.csproj -r win-x64 -c Release -p:SelfContained=True -p:IncludeAllContentForSelfExtract=True -p:PublishSingleFile=True -o bin/Release/net10.0/publishWin
 cd "$ORIGIN"
 
 APP_NAME="Amplitude Soundboard"

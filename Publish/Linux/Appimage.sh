@@ -24,13 +24,15 @@ then
     rm -rf "bin/Release/net10.0/publishLinux"
 fi
 mkdir -p "bin/Release/net10.0/publishLinux"
-dotnet publish -r linux-x64 -c Release -p:SelfContained=True -o bin/Release/net10.0/publishLinux
+dotnet publish AmplitudeSoundboard.csproj -r linux-x64 -c Release -p:SelfContained=True -o bin/Release/net10.0/publishLinux
 cd "$ORIGIN"
 
-cd "Sources"
-unzip -o appimagetool-x86_64.AppImage.zip
-cd "$ORIGIN"
-chmod +x Sources/appimagetool-x86_64.AppImage
+# appimagetool is no longer bundled; install it from https://github.com/AppImage/appimagetool
+APPIMAGETOOL="${APPIMAGETOOL:-$(command -v appimagetool || command -v appimagetool-x86_64.AppImage)}"
+if [ -z "$APPIMAGETOOL" ]; then
+    echo "appimagetool not found: put it on PATH or set APPIMAGETOOL=/path/to/appimagetool"
+    exit 1
+fi
 
 APP_NAME="Amplitude Soundboard"
 APP_OUTPUT_PATH="Build"
@@ -56,7 +58,7 @@ chmod 755 "$APP_OUTPUT_PATH/$APP_NAME/AppRun"
 
 cd "$APP_OUTPUT_PATH"
 
-ARCH=x86_64 ../Sources/appimagetool-x86_64.AppImage -n "$APP_NAME"
+ARCH=x86_64 "$APPIMAGETOOL" -n "$APP_NAME"
 
 mv "Amplitude_Soundboard-x86_64.AppImage" ../../"Amplitude_Soundboard-x86_64.AppImage"
 chmod 755 ../../"Amplitude_Soundboard-x86_64.AppImage"

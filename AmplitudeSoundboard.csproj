@@ -28,7 +28,7 @@
     <Copyright>Copyright (C) 2021-2026 dan0v</Copyright>
     <PackageIcon>Icon.png</PackageIcon>
     <PackageIconUrl />
-    <ApplicationIcon>Icon.ico</ApplicationIcon>
+    <ApplicationIcon>Assets\Icon.ico</ApplicationIcon>
     <PackageProjectUrl>https://amplitude-soundboard.dan0v.com/</PackageProjectUrl>
     <RepositoryUrl>https://git.dan0v.com/AmplitudeSoundboard</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
